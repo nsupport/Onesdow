@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Единое окно — поток · Вариант 3. Фокус</title>
+<style>
+  :root{
+    --paper:#f3f0e8; --paper-2:#fbf8f1; --paper-3:#efece3;
+    --ink:#181510; --ink-2:#3c372f; --muted:#8b8478; --muted-2:#b0a99c;
+    --line:rgba(24,21,16,.11); --soft:rgba(24,21,16,.06);
+    --accent:#b9412b; --accent-soft:#f1ddd5; --olive:#6d7059; --sky:#3f6675;
+    --serif:Georgia,"Iowan Old Style","Times New Roman",serif;
+    --sans:"Segoe UI Variable","Segoe UI",system-ui,sans-serif;
+  }
+  *{box-sizing:border-box} html,body{height:100%}
+  body{margin:0;color:var(--ink);font-family:var(--sans);font-size:14px;-webkit-font-smoothing:antialiased;
+       background:radial-gradient(900px 560px at 90% 100%,rgba(109,112,89,.06),transparent 55%),var(--paper)}
+  button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+  .caps{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted-2);font-weight:600}
+  .app{height:100vh;min-height:700px;display:grid;grid-template-rows:70px minmax(0,1fr) 34px;overflow:hidden}
+  .top{display:flex;align-items:center;gap:28px;padding:0 28px;border-bottom:1px solid var(--line)}
+  .brand{display:flex;align-items:baseline;gap:10px}
+  .brand b{font-family:var(--serif);font-size:19px;font-weight:600}
+  .brand span{font-size:9.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted-2)}
+  .nav{display:flex;gap:22px;margin:0 auto}
+  .nav button{font-size:12px;color:var(--muted);padding:5px 0;position:relative;white-space:nowrap}
+  .nav button sup{font-size:9px;color:var(--muted-2)}
+  .nav button.active{color:var(--ink);font-weight:600}
+  .nav button.active::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1.5px;background:var(--accent)}
+  .whoami{display:flex;align-items:center;gap:10px}
+  .whoami div{text-align:right;line-height:1.25}.whoami b{display:block;font-size:12px}.whoami span{font-size:10px;color:var(--muted)}
+  .ava{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:10.5px;font-weight:700;flex:none}
+  .rose{background:#ecd7d1;color:#8c4130}.sand{background:#e7dfc9;color:#7c6a38}.sky{background:#d6e0e4;color:#3f6675}
+  .sage{background:#dde2d3;color:#5c6a4a}.stone{background:#e0ddd6;color:#6b6457}
+
+  .main{display:grid;grid-template-columns:208px minmax(0,1fr) 380px;min-height:0}
+  .day{border-right:1px solid var(--line);padding:22px 16px;overflow:auto;position:relative}
+  .day h4{margin:0 0 16px;font-family:var(--serif);font-size:15px;font-weight:600}
+  .hours{position:relative;padding-left:8px}
+  .hour{display:grid;grid-template-columns:38px 1fr;gap:8px;min-height:64px;position:relative}
+  .hour time{font-size:9.5px;color:var(--muted-2);text-align:right;font-variant-numeric:tabular-nums;padding-top:1px}
+  .hour .line{position:relative;border-top:1px solid var(--line)}
+  .hour .line::before{content:"";position:absolute;left:0;top:-3px;width:5px;height:5px;border-radius:50%;background:var(--paper);border:1px solid #b6ae9f}
+  .ev{position:relative;top:-12px;margin-left:8px;padding:6px 8px;border-radius:6px;background:var(--paper-2);border:1px solid var(--line);font-size:10px;line-height:1.25;box-shadow:0 1px 2px rgba(24,21,16,.04)}
+  .ev b{display:block;font-size:10.5px;font-weight:600}
+  .ev span{color:var(--muted);font-size:9px}
+  .ev.live{border-color:rgba(185,65,43,.4);background:var(--accent-soft)}
+  .ev.live b{color:var(--accent)}
+  .nowline{position:absolute;left:46px;right:14px;top:196px;border-top:1.5px solid var(--accent);z-index:2}
+  .nowline::before{content:"сейчас";position:absolute;left:-2px;top:-16px;font-size:8px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);font-weight:700}
+  .day-sec{margin-top:18px;border-top:1px solid var(--line);padding-top:14px}
+  .day-sec h5{margin:0 0 8px;font-family:var(--serif);font-size:13px;font-weight:600}
+  .goal{font-family:var(--serif);font-size:12.5px;line-height:1.5;color:var(--ink-2)}
+  .goal b{color:var(--accent)}
+  .goal button{display:block;margin-top:7px;font-size:10px;color:var(--accent);border-bottom:1px solid rgba(185,65,43,.35)}
+
+  .stream{border-right:1px solid var(--line);display:flex;flex-direction:column;min-width:0;background:linear-gradient(180deg,rgba(255,255,255,.3),transparent 22%)}
+  .stream-head{padding:21px 26px 0}
+  .stream-head h1{margin:0;font-family:var(--serif);font-size:29px;font-weight:500}
+  .stream-head p{margin:3px 0 0;font-size:10.5px;color:var(--muted)}
+  .tabs{display:flex;gap:15px;margin-top:12px;border-bottom:1px solid var(--line)}
+  .tabs button{font-size:11px;color:var(--muted);padding-bottom:10px;margin-bottom:-1px;position:relative}
+  .tabs button.active{color:var(--accent);font-weight:600}
+  .tabs button.active::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1.5px;background:var(--accent)}
+  .scroll{overflow:auto;flex:1;padding:12px 20px 22px}
+  .scroll::-webkit-scrollbar{width:8px}.scroll::-webkit-scrollbar-thumb{background:#d9d2c4;border-radius:8px;border:2px solid var(--paper)}
+  .slot{display:flex;gap:12px;margin:0 0 12px}
+  .slot-time{width:42px;flex:none;text-align:right;font-size:9.5px;color:var(--muted-2);padding-top:12px;font-variant-numeric:tabular-nums}
+  .card{flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.4);overflow:hidden;cursor:pointer;transition:.16s}
+  .card:hover{border-color:rgba(24,21,16,.24);background:var(--paper-2)}
+  .card.open{border-color:var(--accent);background:var(--paper-2);box-shadow:0 8px 22px rgba(185,65,43,.07)}
+  .card-top{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:10px;padding:12px 14px;align-items:center}
+  .card-top .ava{width:32px;height:32px}
+  .meta{font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted-2);margin-bottom:2px}
+  .card h3{margin:0;font-family:var(--serif);font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .card .preview{margin:3px 0 0;font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .right{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+  .right time{font-size:9.5px;color:var(--muted-2)}
+  .chip{font-size:8.5px;border:1px solid var(--line);border-radius:3px;padding:1px 4px;color:var(--muted-2);white-space:nowrap}
+  .chip.hot{color:var(--accent);border-color:rgba(185,65,43,.3);background:var(--accent-soft)}
+  .chip.ok{color:var(--olive);border-color:rgba(109,112,89,.35)}
+  .body{display:none;padding:0 14px 14px 56px;font-size:11.5px;line-height:1.6;color:var(--ink-2)}
+  .card.open .body{display:block}
+  .body p{margin:0 0 8px}
+  .body .file{display:inline-flex;align-items:center;gap:6px;padding:5px 8px;border:1px solid var(--line);border-radius:5px;background:rgba(255,255,255,.55);font-size:10px;margin-right:6px}
+  .body .file span{color:var(--muted-2);font-size:9px}
+  .acts{display:flex;gap:14px;margin-top:10px;padding-top:9px;border-top:1px solid var(--soft);font-size:10px;color:var(--accent)}
+  .acts button:hover{text-decoration:underline}
+
+  .focus-panel{border-left:1px solid var(--line);background:var(--paper-2);overflow:auto;display:flex;flex-direction:column}
+  .focus-panel::-webkit-scrollbar{width:8px}.focus-panel::-webkit-scrollbar-thumb{background:#e0dacd;border-radius:8px;border:2px solid var(--paper-2)}
+  .fp{padding:20px 22px;border-bottom:1px solid var(--line)}
+  .fp h4{margin:0 0 12px;font-family:var(--serif);font-size:14px;font-weight:600}
+  .fp .big{font-family:var(--serif);font-size:20px;line-height:1.28;font-weight:600;margin:8px 0 12px}
+  .person{display:flex;gap:9px;align-items:center}
+  .person .ava{width:32px;height:32px}
+  .person div{min-width:0}.person b{display:block;font-size:11px}.person span{font-size:9.5px;color:var(--muted)}
+  .facts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:10px 0}
+  .facts span{display:block;font-size:8px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted-2)}
+  .facts b{font-size:11px}.facts b.hot{color:var(--accent)}
+  .assist{margin-top:14px;padding:11px 12px;background:var(--accent-soft);border-radius:6px;font-size:10.5px;line-height:1.45;color:#7d3a2a}
+  .assist b{font-weight:600}.assist button{display:block;margin-top:5px;font-size:10px;color:var(--accent);border-bottom:1px solid rgba(185,65,43,.35)}
+  .reply{margin-top:auto;padding:16px 22px 20px;border-top:1px solid var(--line)}
+  .reply textarea{width:100%;height:66px;border:1px solid var(--line);border-radius:8px;background:rgba(255,255,255,.6);resize:none;padding:9px;font:inherit;font-size:11.5px;outline:none}
+  .reply-row{display:flex;justify-content:space-between;align-items:center;margin-top:8px}
+  .reply-row span{font-size:9.5px;color:var(--muted-2)}
+  .reply-row button{font-size:10.5px;font-weight:600;color:var(--accent)}
+  .hints{display:flex;align-items:center;gap:16px;padding:0 28px;border-top:1px solid var(--line);font-size:9.5px;color:var(--muted-2)}
+  .hints kbd{font:inherit;font-size:9px;border:1px solid var(--line);border-radius:3px;padding:0 4px;color:var(--muted)}
+  .hints .grow{flex:1}
+  @media(max-width:1180px){.main{grid-template-columns:180px minmax(0,1fr) 330px}.nav{gap:14px}}
+  @media(max-width:960px){.main{grid-template-columns:minmax(0,1fr) 330px}.day{display:none}.nav{display:none}}
+  @media(max-width:720px){.main{grid-template-columns:1fr}.focus-panel{display:none}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand"><b>Единое окно</b><span>поток · 3</span></div>
+    <nav class="nav"><button class="active">Лента <sup>8</sup></button><button>Почта <sup>12</sup></button><button>Чаты <sup>4</sup></button><button>Календарь</button><button>Задачи <sup>4</sup></button><button>Ассистенты</button></nav>
+    <div class="whoami"><div><b>Евгений Гуляев</b><span>15 декабря · 10:38 МСК</span></div><div class="ava stone">ЕГ</div></div>
+  </header>
+
+  <div class="main">
+    <aside class="day">
+      <h4>Вторник, 15 декабря</h4>
+      <div class="hours">
+        <div class="hour"><time>09:00</time><div class="line"><div class="ev"><b>Рабочий день</b><span>Свободно до 10:00</span></div></div></div>
+        <div class="hour"><time>10:00</time><div class="line"><div class="ev live"><b>Планёрка ДТСУ</b><span>10:00–11:00 · идёт</span></div></div></div>
+        <div class="hour"><time>11:00</time><div class="line"><div class="ev"><b>Собеседование</b><span>11:40 · Юникон</span></div></div></div>
+        <div class="hour"><time>12:00</time><div class="line"><div class="ev"><b>Работа с почтой</b><span>13:00 · 30 мин</span></div></div></div>
+        <div class="hour"><time>14:00</time><div class="line"><div class="ev"><b>Демо «Альфа»</b><span>14:00–14:45</span></div></div></div>
+        <div class="hour"><time>16:00</time><div class="line"><div class="ev"><b>1:1 с Игорем</b><span>16:30–17:00</span></div></div></div>
+        <div class="hour"><time>18:00</time><div class="line"><div class="ev"><b>Конец дня</b><span>4 задачи на завтра</span></div></div></div>
+      </div>
+      <div class="nowline"></div>
+      <div class="day-sec"><h5>Фокус дня</h5><div class="goal">Сначала закрыть <b>«Ромашку»</b>: срок через два часа, бюджет 1,24 млн ₽. Всё остальное — после 14:00.</div><button>Перейти к письму →</button></div>
+      <div class="day-sec"><h5>Нагрузка</h5><div class="goal">Встреч <b>3 ч 20 мин</b>, свободных окон <b>2</b>. Одно окно под ответы — 13:00.</div></div>
+    </aside>
+
+    <section class="stream">
+      <div class="stream-head">
+        <h1>Поток</h1>
+        <p>Одно событие — одна карточка. Разверните нужную, остальные останутся компактными.</p>
+        <div class="tabs" id="tabs"><button class="active" data-t="all">Все</button><button data-t="mail">Почта</button><button data-t="chat">Чаты</button><button data-t="sla">Срок</button></div>
+      </div>
+      <div class="scroll" id="scroll">
+        <div class="slot"><div class="slot-time">10:31</div>
+          <article class="card open" data-id="m1" data-cat="mail sla">
+            <div class="card-top"><div class="ava rose">АИ</div><div><div class="meta">Ромашка · письмо</div><h3>КП на поставку до конца месяца</h3><p class="preview">Анна Иванова · партия 120 единиц, поставка в Химках</p></div><div class="right"><time>10:31</time><span class="chip hot">срок 2 ч</span></div></div>
+            <div class="body"><p>Просим направить актуальное коммерческое предложение на поставку до конца месяца. Подскажите сроки и условия оплаты — при успехе до 20 декабря готовы подписать договор в этом году.</p><span class="file">ТЗ_поставка.pdf <span>240 КБ</span></span><span class="file">Реквизиты.docx <span>38 КБ</span></span><div class="acts"><button data-a="reply">Ответить</button><button data-a="task">Задача</button><button data-a="defer">Отложить</button></div></div>
+          </article>
+        </div>
+        <div class="slot"><div class="slot-time">10:24</div>
+          <article class="card" data-id="c1" data-cat="chat">
+            <div class="card-top"><div class="ava sky">ИС</div><div><div class="meta">Проект «Альфа» · чат</div><h3>Финальная смета в чате</h3><p class="preview">Игорь Смирнов · посмотри до планёрки</p></div><div class="right"><time>10:24</time><span class="chip">2</span></div></div>
+            <div class="body"><p><b>Игорь, 10:22</b><br>Скинул финальную смету в чат. Вопросы лучше собрать сразу.</p><p><b>Игорь, 10:24</b><br>Если ок, завтра отправляем клиенту.</p><span class="file">смета_альфа_v3.xlsx <span>84 КБ</span></span><div class="acts"><button data-a="reply">Ответить</button><button data-a="like">👍 Реакция</button></div></div>
+          </article>
+        </div>
+        <div class="slot"><div class="slot-time">09:54</div>
+          <article class="card" data-id="m2" data-cat="mail">
+            <div class="card-top"><div class="ava sand">ПК</div><div><div class="meta">Вектор · письмо</div><h3>Договор подписан</h3><p class="preview">Пётр Контактов · оригиналы завтра до обеда</p></div><div class="right"><time>09:54</time><span class="chip ok">подписан</span></div></div>
+            <div class="body"><p>Подписанный договор во вложении. Оригиналы передам курьером завтра до обеда, копию с синей печатью отправим почтой.</p><span class="file">Договор_подписан.pdf <span>1,2 МБ</span></span><div class="acts"><button data-a="reply">Ответить</button><button data-a="task">Задача</button></div></div>
+          </article>
+        </div>
+        <div class="slot"><div class="slot-time">09:47</div>
+          <article class="card" data-id="m3" data-cat="mail sla">
+            <div class="card-top"><div class="ava sage">МС</div><div><div class="meta">Бухгалтерия · письмо</div><h3>Акт сверки за ноябрь</h3><p class="preview">Мария Соколова · проверить до пятницы</p></div><div class="right"><time>09:47</time><span class="chip hot">сегодня</span></div></div>
+            <div class="body"><p>Во вложении акт сверки за ноябрь. Прошу проверить суммы до пятницы. Отдельно обращаю внимание на счёт №184 — оплата до 15 декабря.</p><span class="file">Акт_сверки_ноябрь.xlsx <span>96 КБ</span></span><div class="acts"><button data-a="reply">Ответить</button><button data-a="task">Задача</button></div></div>
+          </article>
+        </div>
+        <div class="slot"><div class="slot-time">09:20</div>
+          <article class="card" data-id="e1" data-cat="cal">
+            <div class="card-top"><div class="ava stone">13</div><div><div class="meta">Календарь · встреча</div><h3>Собеседование в Юникон Аутсорсинг</h3><p class="preview">Павел Плетнев · 11:40–12:30 · Teams</p></div><div class="right"><time>09:20</time><span class="chip">встреча</span></div></div>
+            <div class="body"><p>Приглашение на собеседование на позицию руководителя проектов. Ссылка Teams и повестка во вложении.</p><div class="acts"><button data-a="reply">Ответить organizer</button><button data-a="defer">Перенести</button></div></div>
+          </article>
+        </div>
+        <div class="slot"><div class="slot-time">09:02</div>
+          <article class="card" data-id="c2" data-cat="chat">
+            <div class="card-top"><div class="ava stone">БХ</div><div><div class="meta">Бухгалтерия · чат</div><h3>Счёт на оплату</h3><p class="preview">Мария Соколова · оплата до 15 декабря</p></div><div class="right"><time>09:02</time><span class="chip">1</span></div></div>
+            <div class="body"><p><b>Мария, 09:00</b><br>Счёт прикрепила, оплата до 15 декабря. Сумма и реквизиты не менялись.</p><div class="acts"><button data-a="reply">Ответить</button><button data-a="like">👍 Реакция</button></div></div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <aside class="focus-panel">
+      <div class="fp">
+        <span class="caps" id="fKind">Письмо · Exchange</span>
+        <div class="big" id="fTitle">КП на поставку до конца месяца</div>
+        <div class="person"><div class="ava rose" id="fFace">АИ</div><div><b id="fFrom">Анна Иванова</b><span id="fMail">a.ivanova@romashka.ru · Ромашка</span></div></div>
+        <div class="facts"><div><span>Срок ответа</span><b class="hot">2 часа</b></div><div><span>Бюджет</span><b>1 240 000 ₽</b></div></div>
+        <div class="assist"><b>Ассистент:</b> прошлые ответы укладывались в 7–10 дней и оплату 50/50. Черновик готов, отправляете вы.<button>Показать черновик</button></div>
+      </div>
+      <div class="fp"><h4>Следующее действие</h4><div class="goal">Ответить Анне до 12:31, затем отметить задачу «Отправить КП» выполненной.</div></div>
+      <div class="reply"><textarea placeholder="Ответить Анне…"></textarea><div class="reply-row"><span>Ctrl ↵ — отправить</span><button>Отправить →</button></div></div>
+    </aside>
+  </div>
+  <footer class="hints"><span><kbd>j</kbd><kbd>k</kbd> карточки</span><span><kbd>↵</kbd> развернуть</span><span><kbd>r</kbd> ответить</span><span class="grow"></span><span>Exchange EWS · Bitrix24 · синхронизировано 10:38</span></footer>
+</div>
+<script>
+(function(){
+  var D={
+    m1:{k:'Письмо · Exchange',t:'КП на поставку до конца месяца',f:'Анна Иванова',m:'a.ivanova@romashka.ru · Ромашка',a:'АИ',c:'rose',reply:'Ответить Анне…'},
+    c1:{k:'Чат · Bitrix24',t:'Финальная смета в чате',f:'Игорь Смирнов',m:'Проект «Альфа» · 4 участника',a:'ИС',c:'sky',reply:'Написать Игорю…'},
+    m2:{k:'Письмо · Exchange',t:'Договор подписан',f:'Пётр Контактов',m:'p.kontaktov@vektor.ru · Вектор',a:'ПК',c:'sand',reply:'Ответить Петру…'},
+    m3:{k:'Письмо · Exchange',t:'Акт сверки за ноябрь',f:'Мария Соколова',m:'m.sokolova@ubpo.ru · Бухгалтерия',a:'МС',c:'sage',reply:'Ответить Марии…'},
+    e1:{k:'Встреча · Календарь',t:'Собеседование в Юникон Аутсорсинг',f:'Павел Плетнев',m:'11:40–12:30 · Teams',a:'13',c:'stone',reply:'Ответить организатору…'},
+    c2:{k:'Чат · Bitrix24',t:'Счёт на оплату',f:'Мария Соколова',m:'Бухгалтерия · 6 участников',a:'БХ',c:'stone',reply:'Написать Марии…'}
+  };
+  var scroll=document.getElementById('scroll');
+  function focus(card){
+    var x=D[card.dataset.id]; if(!x) return;
+    document.querySelectorAll('.card').forEach(function(n){if(n!==card)n.classList.remove('open')});
+    card.classList.toggle('open');
+    if(!card.classList.contains('open')) return;
+    document.getElementById('fKind').textContent=x.k;
+    document.getElementById('fTitle').textContent=x.t;
+    document.getElementById('fFrom').textContent=x.f;
+    document.getElementById('fMail').textContent=x.m;
+    var face=document.getElementById('fFace'); face.textContent=x.a; face.className='ava '+x.c;
+    document.querySelector('.reply textarea').placeholder=x.reply;
+  }
+  scroll.addEventListener('click',function(e){
+    var act=e.target.closest('[data-a]');
+    if(act){e.stopPropagation();return}
+    var card=e.target.closest('.card'); if(card) focus(card);
+  });
+  document.getElementById('tabs').addEventListener('click',function(e){
+    var b=e.target.closest('button'); if(!b) return;
+    document.querySelectorAll('#tabs button').forEach(function(n){n.classList.remove('active')}); b.classList.add('active');
+    var t=b.dataset.t;
+    document.querySelectorAll('.slot').forEach(function(s){
+      var c=s.querySelector('.card');
+      s.style.display=(t==='all'||(' '+c.dataset.cat+' ').indexOf(' '+t+' ')!==-1)?'':'none';
+    });
+  });
+})();
+</script>
+</body>
+</html>

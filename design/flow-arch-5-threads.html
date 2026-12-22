@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Единое окно — поток · Архитектура 5. Связки</title>
+<style>
+  :root{
+    --paper:#f3f0e8; --paper-2:#fbf8f1; --paper-3:#efece3;
+    --ink:#181510; --ink-2:#3c372f; --muted:#8b8478; --muted-2:#b0a99c;
+    --line:rgba(24,21,16,.11); --soft:rgba(24,21,16,.06);
+    --accent:#b9412b; --accent-soft:#f1ddd5; --olive:#6d7059;
+    --serif:Georgia,"Iowan Old Style","Times New Roman",serif;
+    --sans:"Segoe UI Variable","Segoe UI",system-ui,sans-serif;
+  }
+  *{box-sizing:border-box} html,body{height:100%}
+  body{margin:0;color:var(--ink);font-family:var(--sans);font-size:14px;-webkit-font-smoothing:antialiased;
+       background:radial-gradient(1000px 600px at 88% -10%,rgba(185,65,43,.05),transparent 55%),var(--paper)}
+  button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+  .caps{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted-2);font-weight:600}
+  .app{height:100vh;min-height:700px;display:grid;grid-template-rows:70px minmax(0,1fr) 34px;overflow:hidden}
+  .top{display:flex;align-items:center;gap:28px;padding:0 28px;border-bottom:1px solid var(--line)}
+  .brand{display:flex;align-items:baseline;gap:10px;flex:none}
+  .brand b{font-family:var(--serif);font-size:19px;font-weight:600}
+  .brand span{font-size:9.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted-2)}
+  .nav{display:flex;gap:22px;margin:0 auto}
+  .nav button{font-size:12px;color:var(--muted);padding:5px 0;position:relative;white-space:nowrap}
+  .nav button sup{font-size:9px;color:var(--muted-2);margin-left:2px}
+  .nav button.active{color:var(--ink);font-weight:600}
+  .nav button.active::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1.5px;background:var(--accent)}
+  .whoami{display:flex;align-items:center;gap:11px;flex:none}
+  .whoami div{text-align:right;line-height:1.25}
+  .whoami b{display:block;font-size:12px}
+  .whoami span{display:block;font-size:10px;color:var(--muted)}
+  .ava{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;flex:none}
+  .rose{background:#ecd7d1;color:#8c4130}.sand{background:#e7dfc9;color:#7c6a38}.sky{background:#d6e0e4;color:#3f6675}
+  .sage{background:#dde2d3;color:#5c6a4a}.stone{background:#e0ddd6;color:#6b6457}
+  .hints{display:flex;align-items:center;gap:16px;padding:0 28px;border-top:1px solid var(--line);font-size:9.5px;color:var(--muted-2)}
+  .hints kbd{font:inherit;font-size:9px;border:1px solid var(--line);border-radius:3px;padding:0 4px;color:var(--muted)}
+  .hints .grow{flex:1}
+  .scroll{scrollbar-width:thin;scrollbar-color:#d9d2c4 transparent}
+  .scroll::-webkit-scrollbar{width:8px}.scroll::-webkit-scrollbar-thumb{background:#d9d2c4;border-radius:8px;border:2px solid var(--paper)}
+  .main{display:grid;grid-template-columns:270px minmax(0,1fr) 300px;min-height:0}
+  .clusters{border-right:1px solid var(--line);overflow:auto;padding:18px 14px}
+  .clusters h2{margin:0 0 4px;font-family:var(--serif);font-size:21px;font-weight:600}
+  .clusters p{margin:0 0 12px;font-size:10px;color:var(--muted)}
+  .cluster{border:1px solid var(--line);border-radius:9px;background:rgba(255,255,255,.4);padding:10px 11px;margin-bottom:9px;cursor:pointer}
+  .cluster:hover{border-color:rgba(185,65,43,.3)}
+  .cluster.active{border-color:var(--accent);background:var(--paper-2);box-shadow:0 0 0 2px rgba(185,65,43,.1)}
+  .cluster-top{display:flex;gap:7px;align-items:center}
+  .faces{display:flex;flex:none}
+  .faces .ava{width:22px;height:22px;font-size:8px;margin-right:-6px;border:1.5px solid var(--paper-2)}
+  .cluster b{font-family:var(--serif);font-size:12.5px;font-weight:600;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .cluster time{font-size:9px;color:var(--muted-2)}
+  .cluster p{margin:6px 0 0;font-size:10px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cluster .badge{float:right;font-style:normal;font-size:8.5px;border:1px solid var(--line);border-radius:3px;padding:1px 4px;color:var(--muted-2);margin-left:6px}
+  .cluster .badge.hot{color:var(--accent);border-color:rgba(185,65,43,.3);background:var(--accent-soft)}
+
+  .thread{border-right:1px solid var(--line);display:flex;flex-direction:column;min-width:0;background:var(--paper-2)}
+  .t-head{padding:19px 24px 12px;border-bottom:1px solid var(--line)}
+  .t-head h1{margin:0;font-family:var(--serif);font-size:25px;font-weight:600}
+  .t-head p{margin:4px 0 0;font-size:10.5px;color:var(--muted)}
+  .source-tabs{display:flex;gap:14px;margin-top:10px}
+  .source-tabs button{font-size:10.5px;color:var(--muted);padding-bottom:8px;position:relative}
+  .source-tabs button.active{color:var(--accent);font-weight:600}
+  .source-tabs button.active::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1.5px;background:var(--accent)}
+  .t-scroll{overflow:auto;flex:1;padding:16px 24px 20px}
+  .msg{display:grid;grid-template-columns:32px minmax(0,1fr);gap:10px;margin-bottom:14px}
+  .msg .ava{width:32px;height:32px}
+  .msg-meta{display:flex;align-items:baseline;gap:7px;font-size:9.5px;color:var(--muted-2)}
+  .msg-meta b{color:var(--ink);font-size:11px;font-family:var(--serif)}
+  .msg-meta .kind{border:1px solid var(--line);border-radius:3px;padding:0 3px;font-size:8px;text-transform:uppercase;letter-spacing:.06em}
+  .msg-body{margin-top:3px;border:1px solid var(--line);border-radius:9px;background:rgba(255,255,255,.55);padding:10px 12px;font-size:11.5px;line-height:1.55;color:var(--ink-2)}
+  .msg-body p{margin:0 0 6px}.msg-body p:last-child{margin:0}
+  .msg-body .file{display:inline-flex;align-items:center;gap:6px;margin-top:5px;padding:5px 7px;border:1px solid var(--line);border-radius:5px;background:rgba(255,255,255,.6);font-size:9.5px}
+  .msg-body .file span{color:var(--muted-2);font-size:9px}
+  .t-reply{border-top:1px solid var(--line);padding:12px 24px 16px}
+  .t-reply textarea{width:100%;height:46px;border:1px solid var(--line);border-radius:7px;background:rgba(255,255,255,.6);resize:none;padding:8px;font:inherit;font-size:11px;outline:none}
+  .t-reply-row{display:flex;justify-content:space-between;align-items:center;margin-top:7px;font-size:9.5px;color:var(--muted-2)}
+  .t-reply-row button{font-size:10.5px;color:var(--accent);font-weight:600}
+
+  .ctx{overflow:auto;padding:18px 18px 20px;background:var(--paper-2)}
+  .ctx h4{margin:0 0 10px;font-family:var(--serif);font-size:14px;font-weight:600}
+  .people{display:flex;flex-direction:column;gap:7px}
+  .person-line{display:flex;gap:8px;align-items:center;font-size:10.5px}
+  .person-line .ava{width:26px;height:26px;font-size:8px}
+  .person-line b{font-weight:600}.person-line span{display:block;font-size:9px;color:var(--muted)}
+  .files{border-top:1px solid var(--line);margin-top:16px;padding-top:14px}
+  .file-chip{display:flex;gap:7px;align-items:center;border:1px solid var(--line);border-radius:6px;padding:7px 9px;margin-bottom:7px;font-size:10px;background:rgba(255,255,255,.5)}
+  .file-chip span{margin-left:auto;color:var(--muted-2);font-size:9px}
+  .next{border-top:1px solid var(--line);margin-top:16px;padding-top:14px;font-size:11px;line-height:1.5;color:var(--ink-2)}
+  .next b{color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand"><b>Единое окно</b><span>поток · 5 · Связки</span></div>
+    <nav class="nav">
+      <button class="active">Лента <sup>8</sup></button><button>Почта <sup>12</sup></button>
+      <button>Чаты <sup>4</sup></button><button>Календарь</button><button>Задачи <sup>4</sup></button><button>Ассистенты</button>
+    </nav>
+    <div class="whoami"><div><b>Евгений Гуляев</b><span>15 декабря · 10:38 МСК</span></div><div class="ava stone">ЕГ</div></div>
+  </header>
+  <div class="main">
+    <aside class="clusters scroll">
+      <h2>Связки</h2><p>Одна тема — письма, чаты и встречи вместе</p>
+      <div class="cluster active" data-id="alpha">
+        <div class="cluster-top"><div class="faces"><div class="ava sky">ИС</div><div class="ava stone">ЕГ</div><div class="ava sand">ОП</div></div><b>Проект «Альфа»</b><time>10:24</time></div>
+        <p>Игорь: финальную смету посмотри до планёрки</p><em class="badge hot">2</em>
+      </div>
+      <div class="cluster" data-id="roma">
+        <div class="cluster-top"><div class="faces"><div class="ava rose">АИ</div><div class="ava stone">ЕГ</div></div><b>Ромашка</b><time>10:31</time></div>
+        <p>КП на поставку до конца месяца</p><em class="badge hot">1</em>
+      </div>
+      <div class="cluster" data-id="buh">
+        <div class="cluster-top"><div class="faces"><div class="ava sage">МС</div><div class="ava stone">ЕГ</div></div><b>Бухгалтерия</b><time>09:47</time></div>
+        <p>Акт сверки и счёт №184</p><em class="badge">1</em>
+      </div>
+      <div class="cluster" data-id="vektor">
+        <div class="cluster-top"><div class="faces"><div class="ava sand">ПК</div><div class="ava stone">СК</div></div><b>Вектор</b><time>18:18</time></div>
+        <p>Договор подписан, материалы к встрече</p>
+      </div>
+      <div class="cluster" data-id="sales">
+        <div class="cluster-top"><div class="faces"><div class="ava stone">ОП</div><div class="ava sky">ЕМ</div></div><b>Отдел продаж</b><time>16:18</time></div>
+        <p>План на неделю обновила</p>
+      </div>
+    </aside>
+
+    <section class="thread">
+      <div class="t-head"><h1 id="tTitle">Проект «Альфа»</h1><p id="tSub">4 участника · 3 канала · последняя активность 10:24</p>
+        <div class="source-tabs" id="sourceTabs"><button class="active" data-s="all">Все</button><button data-s="chat">Чат</button><button data-s="mail">Почта</button><button data-s="cal">Календарь</button></div>
+      </div>
+      <div class="t-scroll scroll" id="tScroll"></div>
+      <div class="t-reply"><textarea id="tInput" placeholder="Написать в связке…"></textarea><div class="t-reply-row"><span>Ctrl ↵ — отправить</span><button id="tSend">Отправить →</button></div></div>
+    </section>
+
+    <aside class="ctx scroll">
+      <h4>Участники</h4><div class="people" id="ctxPeople"></div>
+      <div class="files"><h4>Файлы в связке</h4><div id="ctxFiles"></div></div>
+      <div class="next" id="ctxNext"></div>
+      <div class="next"><span class="caps">Сейчас и далее</span><br><b>11:40 · Собеседование в Юникон</b><br>После — ответ по «Ромашке», срок 12:31.</div>
+    </aside>
+  </div>
+  <footer class="hints"><span><kbd>↑</kbd><kbd>↓</kbd> навигация</span><span><kbd>↵</kbd> открыть</span><span><kbd>r</kbd> ответить</span><span><kbd>/</kbd> поиск</span><span class="grow"></span><span>Exchange EWS · Bitrix24 · синхронизировано 10:38</span></footer>
+</div>
+<script>
+(function(){
+  var T={
+    alpha:{title:'Проект «Альфа»',sub:'4 участника · 3 канала · последняя активность 10:24',
+      people:[['ИС','Игорь Смирнов','руководитель проекта','sky'],['ЕГ','Евгений Гуляев','вы','stone'],['ОП','Олена Морозова','продажи','sand']],
+      files:[['смета_альфа_v3.xlsx','84 КБ'],['ТЗ_альфа.pdf','310 КБ']],
+      next:'<b>Следующее действие:</b> посмотреть смету до 11:00, затем подтвердить Игорю.',
+      msgs:[
+        {s:'mail',a:'ЕГ',c:'stone',n:'Евгений',t:'09:41',k:'почта',b:'<p>Коллеги, добрый день! По «Альфе» нужно зафиксировать итоги до пятницы.</p>'},
+        {s:'chat',a:'ИС',c:'sky',n:'Игорь',t:'10:22',k:'чат',b:'<p>Скинул финальную смету в чат. Посмотри до планёрки — вопросы лучше собрать сразу.</p><span class="file">смета_альфа_v3.xlsx <span>84 КБ</span></span>'},
+        {s:'chat',a:'ИС',c:'sky',n:'Игорь',t:'10:24',k:'чат',b:'<p>Если ок, завтра отправляем клиенту и фиксируем этапы.</p>'},
+        {s:'cal',a:'13',c:'stone',n:'Календарь',t:'09:20',k:'встреча',b:'<p>Демо «Альфа» · 14:00–14:45 · ссылка Teams в приглашении.</p>'}
+      ]},
+    roma:{title:'Ромашка',sub:'2 участника · 1 канал · последняя активность 10:31',
+      people:[['АИ','Анна Иванова','заказчик','rose'],['ЕГ','Евгений Гуляев','вы','stone']],
+      files:[['ТЗ_поставка.pdf','240 КБ'],['Реквизиты.docx','38 КБ']],
+      next:'<b>Следующее действие:</b> ответить до 12:31 — срок SLA и бюджет 1,24 млн ₽.',
+      msgs:[
+        {s:'mail',a:'АИ',c:'rose',n:'Анна',t:'10:31',k:'почта',b:'<p>Просим направить актуальное коммерческое предложение на поставку до конца месяца. Интересует партия из 120 единиц, поставка в Химках.</p><p>Подскажите сроки и условия оплаты.</p><span class="file">ТЗ_поставка.pdf <span>240 КБ</span></span>'}
+      ]},
+    buh:{title:'Бухгалтерия',sub:'2 участника · 2 канала · последняя активность 09:47',
+      people:[['МС','Мария Соколова','бухгалтерия','sage'],['ЕГ','Евгений Гуляев','вы','stone']],
+      files:[['Акт_сверки_ноябрь.xlsx','96 КБ'],['счёт_184.pdf','120 КБ']],
+      next:'<b>Следующее действие:</b> проверить акт до пятницы и подтвердить оплату счёта №184.',
+      msgs:[
+        {s:'mail',a:'МС',c:'sage',n:'Мария',t:'09:47',k:'почта',b:'<p>Во вложении акт сверки за ноябрь. Прошу проверить суммы до пятницы.</p><span class="file">Акт_сверки_ноябрь.xlsx <span>96 КБ</span></span>'},
+        {s:'chat',a:'МС',c:'sage',n:'Мария',t:'09:02',k:'чат',b:'<p>Счёт прикрепила, оплата до 15 декабря. Сумма и реквизиты не менялись.</p>'}
+      ]},
+    vektor:{title:'Вектор',sub:'3 участника · 2 канала · последняя активность 18:18',
+      people:[['ПК','Пётр Контактов','юрист','sand'],['СК','Сергей Ковалёв','менеджер','stone'],['ЕГ','Евгений Гуляев','вы','stone']],
+      files:[['Договор_подписан.pdf','1,2 МБ'],['Презентация_Альфа.pptx','6,4 МБ']],
+      next:'<b>Следующее действие:</b> запланировать запуск работ с понедельника.',
+      msgs:[
+        {s:'mail',a:'ПК',c:'sand',n:'Пётр',t:'09:54',k:'почта',b:'<p>Подписанный договор во вложении. Оригиналы передам курьером завтра до обеда.</p>'},
+        {s:'mail',a:'СК',c:'stone',n:'Сергей',t:'18:18',k:'почта',b:'<p>Прикладываю презентацию и смету. Основные тезисы — на слайдах 4–7.</p>'}
+      ]},
+    sales:{title:'Отдел продаж',sub:'11 участников · 1 канал · последняя активность 16:18',
+      people:[['ЕМ','Елена Морозова','руководитель','stone'],['ЕГ','Евгений Гуляев','вы','stone']],
+      files:[],
+      next:'<b>Следующее действие:</b> сверить новое демо в четверг с 1:1 в 16:30.',
+      msgs:[
+        {s:'chat',a:'ЕМ',c:'stone',n:'Елена',t:'16:18',k:'чат',b:'<p>Обновила план на неделю: добавила две встречи и перенесла демо на четверг.</p>'}
+      ]}
+  };
+  var current='alpha', filter='all';
+  function render(){
+    var x=T[current]; if(!x) return;
+    document.getElementById('tTitle').textContent=x.title;
+    document.getElementById('tSub').textContent=x.sub;
+    var scroll=document.getElementById('tScroll'); scroll.innerHTML='';
+    x.msgs.forEach(function(m){
+      if(filter!=='all'&&m.s!==filter) return;
+      var el=document.createElement('div');el.className='msg';
+      el.innerHTML='<div class="ava '+m.c+'">'+m.a+'</div><div><div class="msg-meta"><b>'+m.n+'</b><span>'+m.t+'</span><span class="kind">'+m.k+'</span></div><div class="msg-body">'+m.b+'</div></div>';
+      scroll.appendChild(el);
+    });
+    if(!scroll.children.length) scroll.innerHTML='<div style="padding:30px 0;text-align:center;color:var(--muted-2);font-size:11px">В этой связке нет сообщений выбранного канала</div>';
+    document.getElementById('ctxPeople').innerHTML=x.people.map(function(p){return '<div class="person-line"><div class="ava '+p[3]+'">'+p[0]+'</div><div><b>'+p[1]+'</b><span>'+p[2]+'</span></div></div>'}).join('');
+    document.getElementById('ctxFiles').innerHTML=x.files.length?x.files.map(function(f){return '<div class="file-chip">'+f[0]+'<span>'+f[1]+'</span></div>'}).join(''):'<div style="font-size:10px;color:var(--muted-2)">Файлов нет</div>';
+    document.getElementById('ctxNext').innerHTML=x.next;
+    document.getElementById('tInput').placeholder='Написать в связке «'+x.title+'»…';
+  }
+  document.querySelectorAll('.cluster').forEach(function(c){c.addEventListener('click',function(){
+    document.querySelectorAll('.cluster').forEach(function(n){n.classList.remove('active')});c.classList.add('active');current=c.dataset.id;filter='all';
+    document.querySelectorAll('#sourceTabs button').forEach(function(n){n.classList.toggle('active',n.dataset.s==='all')});render();
+  })});
+  document.getElementById('sourceTabs').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;
+    document.querySelectorAll('#sourceTabs button').forEach(function(n){n.classList.remove('active')});b.classList.add('active');filter=b.dataset.s;render();
+  });
+  document.getElementById('tSend').addEventListener('click',function(){
+    var inp=document.getElementById('tInput'), text=inp.value.trim(); if(!text)return;
+    var scroll=document.getElementById('tScroll'), el=document.createElement('div');el.className='msg';
+    el.innerHTML='<div class="ava stone">ЕГ</div><div><div class="msg-meta"><b>Евгений</b><span>сейчас</span><span class="kind">чат</span></div><div class="msg-body"><p>'+text+'</p></div></div>';
+    scroll.appendChild(el);inp.value='';scroll.scrollTop=scroll.scrollHeight;
+  });
+  render();
+})();
+</script>
+</body>
+</html>

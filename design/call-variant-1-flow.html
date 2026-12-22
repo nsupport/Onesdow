@@ -1,0 +1,489 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Вариант 1 — звонки внутри приложения (макет)</title>
+  <style>
+    :root{
+      --bg:#f3f5f8; --surface:#fff; --surface2:#f7f8fa; --line:#d9e0e8; --line2:#e8edf2;
+      --text:#1f2a37; --muted:#6b7785; --accent:#2f6feb; --accent-soft:#eaf2ff;
+      --green:#1f9d63; --red:#e05252; --amber:#d89a2b; --shadow:0 8px 24px rgba(24,35,52,.10);
+      --radius:14px; --font:"Segoe UI","Microsoft Sans Serif",Tahoma,sans-serif;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:linear-gradient(180deg,#eef3f8,#f7f9fc);color:var(--text);font:14px/1.4 var(--font)}
+    .wrap{max-width:1480px;margin:0 auto;padding:28px 24px 40px}
+    h1{margin:0 0 6px;font-size:28px;font-weight:700;letter-spacing:-.01em}
+    .lead{margin:0 0 20px;color:var(--muted);max-width:980px;font-size:15px}
+    .tabs{display:flex;gap:10px;margin:0 0 18px;flex-wrap:wrap}
+    .tab{border:1px solid var(--line);background:var(--surface);color:var(--text);padding:10px 16px;border-radius:10px;font:600 14px var(--font);cursor:pointer}
+    .tab.active{background:var(--accent);color:#fff;border-color:var(--accent);box-shadow:0 4px 12px rgba(47,111,235,.22)}
+    .scenario{display:none}
+    .scenario.active{display:block}
+    .story{display:grid;grid-template-columns:repeat(4,minmax(260px,1fr));gap:18px;align-items:stretch}
+    @media (max-width:1280px){.story{grid-template-columns:repeat(2,minmax(260px,1fr));}}
+    @media (max-width:720px){.story{grid-template-columns:1fr;}}
+    .step{background:rgba(255,255,255,.55);border:1px solid #dbe4ee;border-radius:18px;padding:14px;box-shadow:0 2px 8px rgba(30,40,60,.04)}
+    .step-head{display:flex;align-items:center;gap:10px;margin-bottom:12px;min-height:42px}
+    .num{width:30px;height:30px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;flex:0 0 30px}
+    .step h2{margin:0;font-size:15px;line-height:1.25}
+    .step p{margin:10px 0 0;color:var(--muted);font-size:12px;line-height:1.5;min-height:54px}
+
+    /* Mini app */
+    .app{background:#eef2f6;border:1px solid #cfd8e3;border-radius:12px;overflow:hidden;box-shadow:var(--shadow);height:420px;display:flex;flex-direction:column;position:relative}
+    .titlebar{height:34px;background:#f7f9fb;border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 10px;gap:8px;flex:0 0 34px}
+    .dots{display:flex;gap:5px}
+    .dots span{width:10px;height:10px;border-radius:50%;background:#d7dde5}
+    .dots span:nth-child(1){background:#ffb4ae}.dots span:nth-child(2){background:#ffd58a}.dots span:nth-child(3){background:#bfe3c9}
+    .titlebar .name{font-size:12px;color:#5d6a79;font-weight:600;margin-left:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .app-body{display:flex;min-height:0;flex:1;background:var(--bg)}
+    .nav{width:54px;background:#f6f8fb;border-right:1px solid var(--line);padding:10px 6px;display:flex;flex-direction:column;gap:8px;flex:0 0 54px}
+    .nav-i{height:34px;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#7a8696;font-size:16px;position:relative}
+    .nav-i.active{background:var(--accent-soft);color:var(--accent)}
+    .nav-i .badge{position:absolute;top:2px;right:4px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:#e05252;color:#fff;font-size:9px;line-height:16px;text-align:center;font-weight:700}
+
+    .main{flex:1;min-width:0;display:flex;flex-direction:column;padding:10px;gap:10px}
+    .topline{display:flex;align-items:center;gap:8px}
+    .topline .h{font-size:15px;font-weight:700}
+    .topline .pill{margin-left:auto;font-size:10px;color:var(--muted);background:#fff;border:1px solid var(--line);padding:4px 8px;border-radius:999px}
+    .content{display:flex;gap:10px;min-height:0;flex:1}
+    .list{width:34%;min-width:120px;background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
+    .list-head{padding:8px 10px;font-size:11px;font-weight:700;color:#556274;border-bottom:1px solid var(--line2);background:#fbfcfd}
+    .chat-row{padding:8px 10px;border-bottom:1px solid #eff2f6;display:flex;gap:8px;align-items:flex-start}
+    .chat-row.active{background:#edf4ff}
+    .av{width:28px;height:28px;border-radius:50%;background:#7a9bd6;color:#fff;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex:0 0 28px}
+    .av.g{background:#63a37d}.av.o{background:#d28a5b}.av.p{background:#8b7bd1}
+    .cr{min-width:0;flex:1}
+    .cr .n{font-size:11px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .cr .t{font-size:10px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+    .thread{flex:1;min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:10px;display:flex;flex-direction:column;overflow:hidden}
+    .thread-head{padding:8px 10px;border-bottom:1px solid var(--line2);display:flex;align-items:center;gap:8px;background:#fbfcfd}
+    .thread-head .who{font-size:12px;font-weight:700}
+    .thread-head .sub{font-size:10px;color:var(--muted)}
+    .call-btn{margin-left:auto;background:#fff;border:1px solid #cfd8e3;color:#2f4f73;padding:5px 9px;border-radius:7px;font:600 11px var(--font);display:flex;align-items:center;gap:5px;white-space:nowrap}
+    .call-btn.hot{background:#eaf6ef;border-color:#9fd2b5;color:#1a7a4d;box-shadow:0 0 0 3px rgba(57,170,107,.12)}
+    .msgs{padding:10px;display:flex;flex-direction:column;gap:8px;flex:1;overflow:hidden;background:linear-gradient(180deg,#fcfdff,#f7f9fc)}
+    .bubble{max-width:82%;padding:7px 10px;border-radius:10px;font-size:11px;line-height:1.45}
+    .bubble.them{background:#f0f3f7;color:#223047;align-self:flex-start;border-bottom-left-radius:4px}
+    .bubble.me{background:#2f6feb;color:#fff;align-self:flex-end;border-bottom-right-radius:4px}
+    .bubble .meta{display:block;margin-top:4px;font-size:9px;opacity:.75}
+    .compose{padding:8px 10px;border-top:1px solid var(--line2);display:flex;gap:8px;align-items:center;background:#fff}
+    .compose .inp{flex:1;height:30px;border:1px solid var(--line);border-radius:8px;background:#fbfcfd;color:#97a3b2;font-size:11px;display:flex;align-items:center;padding:0 10px}
+    .compose .send{width:30px;height:30px;border-radius:8px;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px}
+
+    /* embedded bitrix window */
+    .embed{position:absolute;right:14px;top:48px;width:58%;height:340px;background:#fff;border:1px solid #b9c8da;border-radius:12px;box-shadow:0 18px 40px rgba(20,30,50,.28);display:flex;flex-direction:column;overflow:hidden;z-index:5}
+    .embed.small{width:52%;height:300px;right:18px;top:78px}
+    .embed-head{height:34px;background:#2d435f;color:#fff;display:flex;align-items:center;gap:8px;padding:0 10px;font-size:11px;font-weight:600}
+    .embed-head .url{margin-left:auto;font-weight:500;color:#c9d8ea;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:55%}
+    .embed-head .winbtns{display:flex;gap:6px;margin-left:8px}
+    .embed-head .winbtns span{width:10px;height:10px;border-radius:2px;background:rgba(255,255,255,.35)}
+    .bitrix-ui{flex:1;display:flex;min-height:0;background:#eef2f7}
+    .b-side{width:44px;background:#2e5a87;display:flex;flex-direction:column;align-items:center;padding:10px 0;gap:10px}
+    .b-side span{width:22px;height:22px;border-radius:6px;background:rgba(255,255,255,.18)}
+    .b-main{flex:1;min-width:0;display:flex;flex-direction:column}
+    .b-top{height:42px;background:#fff;border-bottom:1px solid #dbe3ec;display:flex;align-items:center;padding:0 12px;gap:10px}
+    .b-top .name{font-size:12px;font-weight:700}
+    .b-top .status{font-size:10px;color:#6a9a78}
+    .b-call{margin-left:auto;background:#3bcf7a;color:#fff;border:0;padding:6px 12px;border-radius:7px;font:700 11px var(--font);display:flex;align-items:center;gap:6px}
+    .b-call.ring{background:#3bcf7a;box-shadow:0 0 0 4px rgba(59,207,122,.16)}
+    .b-body{flex:1;padding:14px;display:flex;gap:14px;min-height:0}
+    .b-profile{width:120px;text-align:center;padding-top:8px}
+    .b-avatar{width:72px;height:72px;border-radius:50%;background:linear-gradient(180deg,#8fb0dd,#6a8fc3);color:#fff;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:700;margin:0 auto 10px}
+    .b-profile .pn{font-size:12px;font-weight:700}
+    .b-profile .pp{font-size:10px;color:var(--muted);margin-top:2px}
+    .b-chat{flex:1;background:#fff;border:1px solid #dbe3ec;border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px}
+    .b-msg{font-size:10px;color:#44556a;background:#f4f7fa;padding:7px 9px;border-radius:8px;max-width:90%}
+    .b-msg.me{align-self:flex-end;background:#e8f2ff}
+
+    /* call active */
+    .call-panel{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at top,#3a6ea8,#223a5a 70%);color:#fff;padding:20px;text-align:center}
+    .call-panel .who-av{width:84px;height:84px;border-radius:50%;background:rgba(255,255,255,.18);border:3px solid rgba(255,255,255,.25);display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:700;margin-bottom:14px}
+    .call-panel .who-name{font-size:20px;font-weight:700;margin-bottom:4px}
+    .call-panel .who-sub{font-size:12px;color:#cfe0f5;margin-bottom:6px}
+    .call-panel .timer{font-size:22px;font-weight:600;letter-spacing:1px;margin:10px 0 18px;color:#e9f4ff}
+    .call-actions{display:flex;gap:14px;align-items:center}
+    .cbtn{width:44px;height:44px;border-radius:50%;border:0;display:flex;align-items:center;justify-content:center;font-size:18px;cursor:default}
+    .cbtn.mute{background:rgba(255,255,255,.18);color:#fff}
+    .cbtn.cam{background:rgba(255,255,255,.18);color:#fff}
+    .cbtn.end{background:#e05252;color:#fff;width:54px;height:54px;font-size:20px}
+    .call-note{margin-top:14px;font-size:10px;color:#b8cde6;max-width:260px;line-height:1.45}
+    .perm{position:absolute;left:18px;top:86px;background:#fff;border:1px solid #cfd8e3;border-radius:10px;box-shadow:0 8px 20px rgba(20,30,50,.18);padding:10px 12px;width:210px;z-index:7}
+    .perm .pt{font-size:11px;font-weight:700;margin-bottom:4px;color:#223047}
+    .perm .pd{font-size:10px;color:var(--muted);margin-bottom:10px;line-height:1.4}
+    .perm .pbtns{display:flex;gap:8px;justify-content:flex-end}
+    .perm button{border:1px solid var(--line);background:#fff;padding:5px 9px;border-radius:6px;font:600 10px var(--font);color:#44556a}
+    .perm button.ok{background:var(--accent);color:#fff;border-color:var(--accent)}
+
+    /* incoming */
+    .toast{position:absolute;right:14px;bottom:14px;width:280px;background:#1f2f45;color:#fff;border-radius:12px;box-shadow:0 14px 30px rgba(10,20,35,.35);padding:12px;z-index:8;border:1px solid rgba(255,255,255,.08)}
+    .toast .trow{display:flex;gap:10px;align-items:center}
+    .toast .tav{width:42px;height:42px;border-radius:50%;background:#5f87bf;display:flex;align-items:center;justify-content:center;font-weight:700;flex:0 0 42px}
+    .toast .tt{font-size:12px;font-weight:700}
+    .toast .ts{font-size:10px;color:#bfd0e6;margin-top:2px}
+    .toast .tacts{display:flex;gap:8px;margin-top:10px}
+    .toast .tacts button{flex:1;border:0;padding:8px;border-radius:8px;font:700 11px var(--font)}
+    .toast .accept{background:#39b86a;color:#fff}
+    .toast .decline{background:#e05252;color:#fff}
+
+    .incoming-panel{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at top,#3a6ea8,#223a5a 70%);color:#fff;padding:20px;text-align:center}
+    .ring{font-size:12px;color:#cfe0f5;margin-bottom:6px;letter-spacing:.02em}
+    .pulse{width:96px;height:96px;border-radius:50%;background:rgba(255,255,255,.12);display:flex;align-items:center;justify-content:center;margin:0 auto 14px;position:relative}
+    .pulse::before,.pulse::after{content:"";position:absolute;inset:-8px;border-radius:50%;border:2px solid rgba(255,255,255,.25)}
+    .pulse::after{inset:-18px;border-color:rgba(255,255,255,.12)}
+    .pulse .inner{width:84px;height:84px;border-radius:50%;background:rgba(255,255,255,.18);border:3px solid rgba(255,255,255,.25);display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:700}
+
+    .arrow-note{margin-top:18px;padding:14px 16px;background:#fff;border:1px solid #dbe4ee;border-radius:12px;color:#4f5f72;font-size:13px;line-height:1.6}
+    .arrow-note b{color:var(--text)}
+    .legend{display:flex;gap:18px;flex-wrap:wrap;margin-top:18px;color:var(--muted);font-size:12px}
+    .legend span{display:inline-flex;align-items:center;gap:8px}
+    .dot{width:10px;height:10px;border-radius:50%;background:var(--accent)}
+    .dot.g{background:var(--green)} .dot.a{background:var(--amber)}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Вариант 1 — звонки через встроенный Bitrix24</h1>
+    <p class="lead">Графический макет: как это будет выглядеть внутри приложения. Внешний браузер не открывается — открывается встроенное окно Bitrix24 внутри «Единого окна». Звонок выполняет штатный веб-телефон Bitrix24.</p>
+
+    <div class="tabs">
+      <button class="tab active" data-scenario="out">Исходящий звонок</button>
+      <button class="tab" data-scenario="in">Входящий звонок</button>
+    </div>
+
+    <!-- OUTGOING -->
+    <div class="scenario active" id="scenario-out">
+      <div class="story">
+        <div class="step">
+          <div class="step-head"><div class="num">1</div><h2>Нажали «Звонок» в чате</h2></div>
+          <div class="app">
+            <div class="titlebar"><div class="dots"><span></span><span></span><span></span></div><div class="name">Единое окно</div></div>
+            <div class="app-body">
+              <div class="nav">
+                <div class="nav-i">☰</div>
+                <div class="nav-i active">💬<span class="badge">3</span></div>
+                <div class="nav-i">✉</div>
+                <div class="nav-i">📅</div>
+                <div class="nav-i">☑</div>
+              </div>
+              <div class="main">
+                <div class="topline"><div class="h">Чаты</div><div class="pill">Bitrix24 подключён</div></div>
+                <div class="content">
+                  <div class="list">
+                    <div class="list-head">Диалоги</div>
+                    <div class="chat-row active"><div class="av">АИ</div><div class="cr"><div class="n">Анна Иванова</div><div class="t">Когда созвонимся?</div></div></div>
+                    <div class="chat-row"><div class="av g">ПС</div><div class="cr"><div class="n">Пётр Смирнов</div><div class="t">Файл отправил</div></div></div>
+                    <div class="chat-row"><div class="av o">ОП</div><div class="cr"><div class="n">Отдел продаж</div><div class="t">Счёт готов</div></div></div>
+                  </div>
+                  <div class="thread">
+                    <div class="thread-head">
+                      <div><div class="who">Анна Иванова</div><div class="sub">личный чат</div></div>
+                      <div class="call-btn hot">☎ Звонок</div>
+                    </div>
+                    <div class="msgs">
+                      <div class="bubble them">Добрый день! Нужно уточнить по договору.<span class="meta">09:41</span></div>
+                      <div class="bubble me">Добрый, давайте обсудим.<span class="meta">09:42</span></div>
+                      <div class="bubble them">Когда созвонимся?<span class="meta">09:43</span></div>
+                    </div>
+                    <div class="compose"><div class="inp">Сообщение...</div><div class="send">➤</div></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <p>Пользователь работает в обычном чате приложения и нажимает кнопку «Звонок». Ничего во внешний браузер не уходит.</p>
+        </div>
+
+        <div class="step">
+          <div class="step-head"><div class="num">2</div><h2>Внутри приложения открылся Bitrix24</h2></div>
+          <div class="app">
+            <div class="titlebar"><div class="dots"><span></span><span></span><span></span></div><div class="name">Единое окно</div></div>
+            <div class="app-body">
+              <div class="nav">
+                <div class="nav-i">☰</div>
+                <div class="nav-i active">💬</div>
+                <div class="nav-i">✉</div>
+                <div class="nav-i">📅</div>
+                <div class="nav-i">☑</div>
+              </div>
+              <div class="main" style="position:relative;">
+                <div class="topline"><div class="h">Чаты</div></div>
+                <div class="content" style="opacity:.35;filter:blur(.3px);">
+                  <div class="list"><div class="list-head">Диалоги</div><div class="chat-row active"><div class="av">АИ</div><div class="cr"><div class="n">Анна Иванова</div><div class="t">Когда созвонимся?</div></div></div></div>
+                  <div class="thread"><div class="thread-head"><div><div class="who">Анна Иванова</div></div></div></div>
+                </div>
+                <div class="embed">
+                  <div class="embed-head">Bitrix24 — звонок <span class="url">bitrix.ubpo.ru/company/personal/user/42/</span><div class="winbtns"><span></span><span></span><span></span></div></div>
+                  <div class="bitrix-ui">
+                    <div class="b-side"><span></span><span></span><span></span><span></span></div>
+                    <div class="b-main">
+                      <div class="b-top">
+                        <div class="av" style="width:28px;height:28px;font-size:10px;">АИ</div>
+                        <div><div class="name">Анна Иванова</div><div class="status">в сети</div></div>
+                        <div class="b-call ring">📞 Позвонить</div>
+                      </div>
+                      <div class="b-body">
+                        <div class="b-profile">
+                          <div class="b-avatar">АИ</div>
+                          <div class="pn">Анна Иванова</div>
+                          <div class="pp">Менеджер</div>
+                        </div>
+                        <div class="b-chat">
+                          <div class="b-msg">Добрый день! Нужно уточнить по договору.</div>
+                          <div class="b-msg me">Добрый, давайте обсудим.</div>
+                          <div class="b-msg">Когда созвонимся?</div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <p>Поверх рабочего окна открывается встроенное окно Bitrix24 с нужным сотрудником/чатом. Если нужно — здесь же происходит вход в Bitrix24 (один раз).</p>
+        </div>
+
+        <div class="step">
+          <div class="step-head"><div class="num">3</div><h2>Разрешение на микрофон</h2></div>
+          <div class="app">
+            <div class="titlebar"><div class="dots"><span></span><span></span><span></span></div><div class="name">Единое окно</div></div>
+            <div class="app-body">
+              <div class="nav">
+                <div class="nav-i">☰</div>
+                <div class="nav-i active">💬</div>
+                <div class="nav-i">✉</div>
+                <div class="nav-i">📅</div>
+                <div class="nav-i">☑</div>
+              </div>
+              <div class="main" style="position:relative;">
+                <div class="topline"><div class="h">Чаты</div></div>
+                <div class="content" style="opacity:.25;">
+                  <div class="list"><div class="list-head">Диалоги</div></div>
+                  <div class="thread"></div>
+                </div>
+                <div class="embed small">
+                  <div class="embed-head">Bitrix24 — звонок <span class="url">bitrix.ubpo.ru</span><div class="winbtns"><span></span><span></span><span></span></div></div>
+                  <div class="bitrix-ui">
+                    <div class="b-side"><span></span><span></span><span></span></div>
+                    <div class="b-main">
+                      <div class="b-top">
+                        <div class="av" style="width:28px;height:28px;font-size:10px;">АИ</div>
+                        <div><div class="name">Анна Иванова</div><div class="status">соединение...</div></div>
+                      </div>
+                      <div class="b-body" style="background:#eef2f7;"></div>
+                    </div>
+                  </div>
+                </div>
+                <div class="perm">
+                  <div class="pt">🎤 Доступ к микрофону</div>
+                  <div class="pd">bitrix.ubpo.ru запрашивает доступ к микрофону для звонка.</div>
+                  <div class="pbtns"><button>Запретить</button><button class="ok">Разрешить</button></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <p>При первом звонке приложение спрашивает разрешение на микрофон (и камеру для видеозвонка). Разрешение сохраняется для портала.</p>
+        </div>
+
+        <div class="step">
+          <div class="step-head"><div class="num">4</div><h2>Звонок идёт внутри приложения</h2></div>
+          <div class="app">
+            <div class="titlebar"><div class="dots"><span></span><span></span><span></span></div><div class="name">Единое окно — звонок Bitrix24</div></div>
+            <div class="app-body">
+              <div class="nav">
+                <div class="nav-i">☰</div>
+                <div class="nav-i active">💬</div>
+                <div class="nav-i">✉</div>
+                <div class="nav-i">📅</div>
+                <div class="nav-i">☑</div>
+              </div>
+              <div class="main" style="padding:0;">
+                <div class="embed-head" style="border-radius:0;">Bitrix24 — активный звонок <span class="url">веб-телефон портала</span><div class="winbtns"><span></span><span></span><span></span></div></div>
+                <div class="call-panel">
+                  <div class="who-av">АИ</div>
+                  <div class="who-name">Анна Иванова</div>
+                  <div class="who-sub">исходящий звонок · Bitrix24</div>
+                  <div class="timer">00:42</div>
+                  <div class="call-actions">
+                    <div class="cbtn mute">🎤</div>
+                    <div class="cbtn end">✕</div>
+                    <div class="cbtn cam">📷</div>
+                  </div>
+                  <div class="call-note">Окно можно свернуть — разговор продолжится. Главное окно приложения остаётся доступным.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <p>Идёт обычный звонок через веб-телефон Bitrix24. Окно звонка живёт внутри приложения; можно вернуться к почте/задачам, не прерывая разговор.</p>
+        </div>
+      </div>
+      <div class="arrow-note">
+        <b>Что важно:</b> внешний браузер не открывается. Открывается встроенное окно Electron с сайтом Bitrix24. Для звонка используется уже настроенная телефония портала (веб-телефон/WebRTC). Входящий webhook при этом по-прежнему используется для чатов в ленте.
+      </div>
+    </div>
+
+    <!-- INCOMING -->
+    <div class="scenario" id="scenario-in">
+      <div class="story">
+        <div class="step">
+          <div class="step-head"><div class="num">1</div><h2>Приложение держит сессию Bitrix24</h2></div>
+          <div class="app">
+            <div class="titlebar"><div class="dots"><span></span><span></span><span></span></div><div class="name">Единое окно</div></div>
+            <div class="app-body">
+              <div class="nav">
+                <div class="nav-i active">☰</div>
+                <div class="nav-i">💬</div>
+                <div class="nav-i">✉</div>
+                <div class="nav-i">📅</div>
+                <div class="nav-i">☑</div>
+              </div>
+              <div class="main">
+                <div class="topline"><div class="h">Пульт</div><div class="pill" style="background:#eaf7ef;color:#1f8a57;border-color:#bfe3cd;">● Bitrix24 на связи</div></div>
+                <div class="content">
+                  <div class="thread" style="flex:1;">
+                    <div class="thread-head"><div class="who">Почта</div><div class="sub" style="margin-left:auto;">4 новых</div></div>
+                    <div class="msgs" style="gap:6px;">
+                      <div style="background:#fff;border:1px solid #e6ebf1;border-radius:8px;padding:8px 10px;font-size:11px;"><b>Счёт на оплату</b><div style="color:#6b7785;font-size:10px;margin-top:2px;">ООО Ромашка · 09:10</div></div>
+                      <div style="background:#fff;border:1px solid #e6ebf1;border-radius:8px;padding:8px 10px;font-size:11px;"><b>Договор на согласование</b><div style="color:#6b7785;font-size:10px;margin-top:2px;">Юр. отдел · 08:55</div></div>
+                      <div style="background:#fff;border:1px solid #e6ebf1;border-radius:8px;padding:8px 10px;font-size:11px;"><b>Приглашение на встречу</b><div style="color:#6b7785;font-size:10px;margin-top:2px;">Анна Иванова · вчера</div></div>
+                    </div>
+                  </div>
+                </div>
+                <div style="margin-top:auto;padding:8px 10px;background:#f7faf8;border:1px solid #d9eadf;border-radius:8px;font-size:10px;color:#4d7a63;">
+                  Скрытое окно Bitrix24 авторизовано — входящие звонки можно принимать.
+                </div>
+              </div>
+            </div>
+          </div>
+          <p>Приложение запущено. Скрытое встроенное окно Bitrix24 держит авторизованную сессию веб-телефона (пользователь вошёл заранее).</p>
+        </div>
+
+        <div class="step">
+          <div class="step-head"><div class="num">2</div><h2>Приходит звонок — уведомление</h2></div>
+          <div class="app">
+            <div class="titlebar"><div class="dots"><span></span><span></span><span></span></div><div class="name">Единое окно</div></div>
+            <div class="app-body">
+              <div class="nav">
+                <div class="nav-i active">☰</div>
+                <div class="nav-i">💬</div>
+                <div class="nav-i">✉</div>
+                <div class="nav-i">📅</div>
+                <div class="nav-i">☑</div>
+              </div>
+              <div class="main">
+                <div class="topline"><div class="h">Пульт</div><div class="pill" style="background:#fff4e5;color:#a96a00;border-color:#f2d7a6;">● входящий звонок</div></div>
+                <div class="content">
+                  <div class="thread" style="flex:1;opacity:.55;">
+                    <div class="thread-head"><div class="who">Почта</div></div>
+                    <div class="msgs">
+                      <div style="background:#fff;border:1px solid #e6ebf1;border-radius:8px;padding:8px 10px;font-size:11px;"><b>Счёт на оплату</b><div style="color:#6b7785;font-size:10px;margin-top:2px;">ООО Ромашка · 09:10</div></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="toast">
+              <div class="trow">
+                <div class="tav">АИ</div>
+                <div>
+                  <div class="tt">Входящий звонок</div>
+                  <div class="ts">Анна Иванова · Bitrix24</div>
+                </div>
+              </div>
+              <div class="tacts">
+                <button class="decline">Отклонить</button>
+                <button class="accept">Принять</button>
+              </div>
+            </div>
+          </div>
+          <p>Bitrix24 получает звонок во встроенном окне. Приложение показывает системное уведомление и поднимает окно звонка.</p>
+        </div>
+
+        <div class="step">
+          <div class="step-head"><div class="num">3</div><h2>Окно звонка поверх приложения</h2></div>
+          <div class="app">
+            <div class="titlebar"><div class="dots"><span></span><span></span><span></span></div><div class="name">Единое окно — входящий звонок</div></div>
+            <div class="app-body">
+              <div class="nav">
+                <div class="nav-i">☰</div>
+                <div class="nav-i">💬</div>
+                <div class="nav-i">✉</div>
+                <div class="nav-i">📅</div>
+                <div class="nav-i">☑</div>
+              </div>
+              <div class="main" style="padding:0;">
+                <div class="embed-head" style="border-radius:0;">Bitrix24 — входящий звонок <span class="url">веб-телефон портала</span><div class="winbtns"><span></span><span></span><span></span></div></div>
+                <div class="incoming-panel">
+                  <div class="ring">Входящий звонок...</div>
+                  <div class="pulse"><div class="inner">АИ</div></div>
+                  <div class="who-name">Анна Иванова</div>
+                  <div class="who-sub" style="margin-bottom:18px;">личный номер · Bitrix24</div>
+                  <div class="call-actions">
+                    <div class="cbtn end" title="Отклонить">✕</div>
+                    <div class="cbtn" style="background:#39b86a;color:#fff;width:54px;height:54px;font-size:20px;" title="Принять">📞</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <p>Открывается встроенное окно звонка Bitrix24. Пользователь принимает или отклоняет звонок прямо здесь.</p>
+        </div>
+
+        <div class="step">
+          <div class="step-head"><div class="num">4</div><h2>Разговор в приложении</h2></div>
+          <div class="app">
+            <div class="titlebar"><div class="dots"><span></span><span></span><span></span></div><div class="name">Единое окно — разговор</div></div>
+            <div class="app-body">
+              <div class="nav">
+                <div class="nav-i">☰</div>
+                <div class="nav-i">💬</div>
+                <div class="nav-i">✉</div>
+                <div class="nav-i">📅</div>
+                <div class="nav-i">☑</div>
+              </div>
+              <div class="main" style="padding:0;">
+                <div class="embed-head" style="border-radius:0;">Bitrix24 — разговор <span class="url">можно свернуть окно</span><div class="winbtns"><span></span><span></span><span></span></div></div>
+                <div class="call-panel">
+                  <div class="who-av">АИ</div>
+                  <div class="who-name">Анна Иванова</div>
+                  <div class="who-sub">входящий звонок · Bitrix24</div>
+                  <div class="timer">02:18</div>
+                  <div class="call-actions">
+                    <div class="cbtn mute">🎤</div>
+                    <div class="cbtn end">✕</div>
+                    <div class="cbtn cam">📷</div>
+                  </div>
+                  <div class="call-note">После завершения окно звонка закрывается, приложение возвращается к обычной работе.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <p>Разговор идёт внутри приложения. Почта, чаты и задачи остаются доступны в основном окне.</p>
+        </div>
+      </div>
+      <div class="arrow-note">
+        <b>Условие для входящих:</b> чтобы принять звонок, встроенная сессия Bitrix24 должна быть авторизована и активна (скрытое окно/фоновая вкладка). Если приложение закрыто полностью — входящий придёт только в самом Bitrix24/телефонии, как сейчас.
+      </div>
+    </div>
+
+    <div class="legend">
+      <span><span class="dot"></span>Основное окно «Единого окна»</span>
+      <span><span class="dot g"></span>Встроенное окно Bitrix24 (внутри приложения)</span>
+      <span><span class="dot a"></span>Системное действие/разрешение Windows</span>
+    </div>
+  </div>
+
+  <script>
+    const tabs = Array.from(document.querySelectorAll('.tab[data-scenario]'));
+    const scenarios = Array.from(document.querySelectorAll('.scenario'));
+    tabs.forEach(tab => {
+      tab.addEventListener('click', () => {
+        const id = tab.dataset.scenario;
+        tabs.forEach(t => t.classList.toggle('active', t === tab));
+        scenarios.forEach(s => s.classList.toggle('active', s.id === 'scenario-' + id));
+      });
+    });
+  </script>
+</body>
+</html>

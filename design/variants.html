@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Единое окно — три дизайна</title>
+<style>
+  :root{
+    --paper:#f2efe7;
+    --paper-2:#fbf9f3;
+    --ink:#1c1913;
+    --ink-2:#413b31;
+    --muted:#847c6e;
+    --muted-2:#aca496;
+    --line:rgba(28,25,19,.12);
+    --line-soft:rgba(28,25,19,.07);
+    --accent:#b9412b;
+    --serif:Georgia,"Iowan Old Style","Times New Roman",serif;
+    --sans:"Segoe UI Variable","Segoe UI",system-ui,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;color:var(--ink);font-family:var(--sans);font-size:15px;
+    background:
+      radial-gradient(1100px 600px at 88% -5%,rgba(185,65,43,.05),transparent 58%),
+      radial-gradient(900px 500px at 0% 100%,rgba(63,107,74,.05),transparent 55%),
+      var(--paper);
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:inherit;text-decoration:none}
+  .wrap{max-width:1320px;margin:0 auto;padding:46px 40px 60px}
+
+  /* head */
+  .head{display:flex;align-items:flex-end;justify-content:space-between;gap:30px;flex-wrap:wrap;margin-bottom:8px}
+  .eyebrow{font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted-2);font-weight:600;margin-bottom:12px}
+  h1{margin:0;font-family:var(--serif);font-size:54px;line-height:1.03;font-weight:500;letter-spacing:-.022em}
+  h1 em{font-style:italic;color:var(--accent)}
+  .lead{max-width:520px;margin:0 0 6px;font-size:13.5px;line-height:1.65;color:var(--muted)}
+  .lead b{color:var(--ink-2);font-weight:600}
+
+  .meta-line{display:flex;gap:26px;flex-wrap:wrap;margin:26px 0 34px;padding-top:18px;border-top:1px solid var(--line);font-size:11px;color:var(--muted-2);letter-spacing:.03em}
+  .meta-line span b{color:var(--ink-2);font-weight:600}
+
+  /* cards */
+  .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;align-items:start}
+  .card{
+    background:var(--paper-2);border:1px solid var(--line);border-radius:16px;overflow:hidden;
+    display:flex;flex-direction:column;box-shadow:0 1px 2px rgba(28,25,19,.04);
+    transition:transform .18s,box-shadow .18s,border-color .18s;
+  }
+  .card:hover{transform:translateY(-3px);box-shadow:0 18px 40px rgba(28,25,19,.1);border-color:rgba(28,25,19,.18)}
+  .shot{display:block;position:relative;background:#0d1116;border-bottom:1px solid var(--line);overflow:hidden}
+  .shot img{display:block;width:100%;height:auto;aspect-ratio:1424/835;object-fit:cover;object-position:top left;transition:transform .4s}
+  .card:hover .shot img{transform:scale(1.015)}
+  .shot .open{
+    position:absolute;right:12px;bottom:12px;font-size:10.5px;font-weight:600;letter-spacing:.02em;
+    background:rgba(18,15,11,.78);color:#f4f1ea;border:1px solid rgba(255,255,255,.18);border-radius:7px;
+    padding:6px 10px;backdrop-filter:blur(6px);opacity:0;transform:translateY(4px);transition:.18s;
+  }
+  .card:hover .shot .open{opacity:1;transform:none}
+
+  .card-body{padding:20px 20px 18px;display:flex;flex-direction:column;flex:1}
+  .num{font-family:var(--serif);font-size:13px;color:var(--accent);letter-spacing:.05em;margin-bottom:7px}
+  .name{display:flex;align-items:baseline;gap:9px;margin-bottom:2px}
+  .name h2{margin:0;font-family:var(--serif);font-size:27px;font-weight:600;letter-spacing:-.015em}
+  .name span{font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted-2)}
+  .tagline{margin:5px 0 14px;font-size:12px;color:var(--muted);line-height:1.5;min-height:36px}
+  .traits{display:flex;flex-direction:column;gap:6px;margin:0 0 16px;padding:0;list-style:none}
+  .traits li{display:flex;gap:7px;font-size:11.5px;line-height:1.4;color:var(--ink-2)}
+  .traits li::before{content:"";width:4px;height:4px;border-radius:50%;background:var(--muted-2);flex:none;margin-top:6px}
+  .traits b{font-weight:600}
+  .swatches{display:flex;align-items:center;gap:5px;margin-top:auto;padding-top:14px;border-top:1px solid var(--line-soft)}
+  .sw{width:17px;height:17px;border-radius:50%;border:1px solid rgba(0,0,0,.08)}
+  .swatches span{margin-left:auto;font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted-2)}
+  .fontnote{margin-top:9px;font-size:10px;color:var(--muted-2);line-height:1.5}
+  .btn{
+    margin-top:14px;display:flex;align-items:center;justify-content:center;gap:7px;
+    height:36px;border-radius:8px;border:1px solid var(--line);font-size:11.5px;font-weight:600;
+    color:var(--ink-2);background:rgba(255,255,255,.5);transition:.15s;
+  }
+  .btn:hover{background:var(--ink);color:var(--paper-2);border-color:var(--ink)}
+  .btn svg{width:13px;height:13px}
+  .card.rec{border-color:rgba(185,65,43,.38);box-shadow:0 10px 30px rgba(185,65,43,.08)}
+  .rec-tag{position:absolute;left:12px;top:12px;font-size:9px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;
+    background:var(--accent);color:#fff8f2;border-radius:5px;padding:4px 7px;z-index:2}
+
+  /* compare */
+  .compare{margin-top:54px}
+  .compare-head{display:flex;align-items:baseline;justify-content:space-between;gap:20px;margin-bottom:14px}
+  .compare-head h2{margin:0;font-family:var(--serif);font-size:30px;font-weight:500;letter-spacing:-.01em}
+  .compare-head span{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted-2)}
+  .table-wrap{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:rgba(255,255,255,.4)}
+  table{width:100%;border-collapse:collapse;font-size:12px}
+  th,td{text-align:left;padding:12px 16px;border-bottom:1px solid var(--line-soft);vertical-align:top}
+  thead th{font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:700;background:rgba(28,25,19,.028)}
+  tbody tr:last-child td{border-bottom:0}
+  tbody th{font-weight:600;color:var(--ink-2);width:200px;font-size:11.5px}
+  td{color:var(--muted);line-height:1.45}
+  td b{color:var(--ink-2);font-weight:600}
+  .dotcell{display:inline-flex;gap:5px;align-items:center}
+  .dotcell i{width:6px;height:6px;border-radius:50%;background:var(--accent)}
+
+  /* choose */
+  .choose{margin-top:42px;display:grid;grid-template-columns:1.15fr .85fr;gap:22px}
+  .choose-card{background:var(--paper-2);border:1px solid var(--line);border-radius:14px;padding:22px 24px}
+  .choose-card h3{margin:0 0 14px;font-family:var(--serif);font-size:21px;font-weight:600}
+  .choose-card ol{margin:0;padding:0;list-style:none;counter-reset:c;display:flex;flex-direction:column;gap:12px}
+  .choose-card li{counter-increment:c;display:grid;grid-template-columns:24px 1fr;gap:10px;font-size:12px;line-height:1.55;color:var(--muted)}
+  .choose-card li::before{content:counter(c);font-family:var(--serif);font-size:15px;color:var(--accent);line-height:1.2}
+  .choose-card li b{color:var(--ink-2);font-weight:600}
+  .note{font-size:11.5px;line-height:1.6;color:var(--muted)}
+  .note b{color:var(--ink-2)}
+  .note code{font-family:"Cascadia Mono",Consolas,monospace;font-size:10.5px;background:rgba(28,25,19,.06);border-radius:4px;padding:1px 5px;color:var(--ink-2)}
+
+  footer{margin-top:46px;padding-top:18px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;font-size:10.5px;color:var(--muted-2)}
+
+  @media (max-width:1080px){
+    .wrap{padding:34px 24px 46px}
+    h1{font-size:42px}
+    .cards{grid-template-columns:1fr 1fr}
+    .card:last-child{grid-column:span 2;max-width:640px}
+    .choose{grid-template-columns:1fr}
+  }
+  @media (max-width:720px){
+    .cards{grid-template-columns:1fr}
+    .card:last-child{grid-column:auto;max-width:none}
+    h1{font-size:34px}
+    .head{flex-direction:column;align-items:flex-start}
+    .compare{overflow-x:auto}
+    table{min-width:640px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="head">
+    <div>
+      <div class="eyebrow">Единое окно · концепции интерфейса</div>
+      <h1>Три разных<br><em>характера</em> работы</h1>
+    </div>
+    <p class="lead">Один и тот же набор функций — почта, чаты, календарь, задачи, SLA и ассистенты — в трёх разных логиках. Выберите не «красивый экран», а <b>способ, которым вам удобно начинать день</b>.</p>
+  </header>
+
+  <div class="meta-line">
+    <span>Макеты: <b>интерактивные HTML</b></span>
+    <span>Данные: <b>демонстрационные</b></span>
+    <span>Разрешение съёмки: <b>1440 × 900</b></span>
+  </div>
+
+  <section class="cards">
+
+    <!-- 1 -->
+    <article class="card">
+      <a class="shot" href="variant-1-pult.html" target="_blank" rel="noopener">
+        <img src="previews/variant-1-pult.png" alt="Макет «Пульт»: светлый дашборд с карточками">
+        <span class="open">Открыть макет →</span>
+      </a>
+      <div class="card-body">
+        <div class="num">01 / 03</div>
+        <div class="name"><h2>Пульт</h2><span>dashboard</span></div>
+        <p class="tagline">Светлый командный центр. Всё важное — плитками на одном экране, без переходов.</p>
+        <ul class="traits">
+          <li><b>Сетка 12 колонок:</b> почта, «Сейчас и далее», SLA, чаты, задачи и ассистенты видны сразу.</li>
+          <li><b>Свободная раскладка:</b> блоки можно перетаскивать за заголовок, тянуть за угол, масштабировать 80–140% — положение сохраняется.</li>
+          <li><b>Прокрутка внутри блоков:</b> длинные списки писем и чатов не растягивают карточку, а листаются на месте.</li>
+          <li><b>Стиль:</b> светлое стекло, тонкие линии, зелёный/янтарный/коралловый для статусов.</li>
+          <li><b>Кому:</b> тем, кто весь день держит окно открытым и любит контролировать всё разом.</li>
+        </ul>
+        <div class="swatches">
+          <i class="sw" style="background:#f4f6f9"></i><i class="sw" style="background:#ffffff"></i>
+          <i class="sw" style="background:#1e2a36"></i><i class="sw" style="background:#0d8060"></i>
+          <i class="sw" style="background:#9a6508"></i><i class="sw" style="background:#c44848"></i>
+          <span>Daylight</span>
+        </div>
+        <div class="fontnote">Segoe UI · 14 px база · моноширинные цифры времени</div>
+        <a class="btn" href="variant-1-pult.html" target="_blank" rel="noopener">
+          Открыть «Пульт»
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </a>
+      </div>
+    </article>
+
+    <!-- 2 -->
+    <article class="card rec">
+      <span class="rec-tag">Ближе к текущему</span>
+      <a class="shot" href="variant-2-potok.html" target="_blank" rel="noopener">
+        <img src="previews/variant-2-potok.png" alt="Макет «Поток»: светлая трёхколоночная читалка">
+        <span class="open">Открыть макет →</span>
+      </a>
+      <div class="card-body">
+        <div class="num">02 / 03</div>
+        <div class="name"><h2>Поток</h2><span>reader</span></div>
+        <p class="tagline">Спокойная работа с письмами: слева день и задачи, в центре лента, справа чтение.</p>
+        <ul class="traits">
+          <li><b>Три колонки:</b> «Сейчас и далее» + задачи, список, полный текст письма с ответом.</li>
+          <li><b>Читательская типографика:</b> антиква в заголовках, воздух, тёплая бумага вместо серого.</li>
+          <li><b>Фокус:</b> лента не перегружена, фильтры — тихие вкладки со счётчиками.</li>
+          <li><b>Кому:</b> тем, кто подолгу читает и отвечает, а не просто просматривает список.</li>
+        </ul>
+        <div class="swatches">
+          <i class="sw" style="background:#f3f0e8"></i><i class="sw" style="background:#fbf8f1"></i>
+          <i class="sw" style="background:#181510"></i><i class="sw" style="background:#b9412b"></i>
+          <i class="sw" style="background:#6d7059"></i>
+          <span>Paper</span>
+        </div>
+        <div class="fontnote">Segoe UI + Georgia · 14 px база · высокая строка в письме</div>
+        <a class="btn" href="variant-2-potok.html" target="_blank" rel="noopener">
+          Открыть «Поток»
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </a>
+      </div>
+    </article>
+
+    <!-- 3 -->
+    <article class="card">
+      <a class="shot" href="variant-3-tablo.html" target="_blank" rel="noopener">
+        <img src="previews/variant-3-tablo.png" alt="Макет «Табло»: цветная канбан-доска дел">
+        <span class="open">Открыть макет →</span>
+      </a>
+      <div class="card-body">
+        <div class="num">03 / 03</div>
+        <div class="name"><h2>Табло</h2><span>kanban</span></div>
+        <p class="tagline">Не список писем, а доска дел. Письма, чаты, встречи и задачи — карточки в колонках срочности.</p>
+        <ul class="traits">
+          <li><b>Канбан «Горит / Сегодня / На неделе / Когда-нибудь»:</b> приоритет задаёт колонку.</li>
+          <li><b>Перетаскивание карточек</b> мышью, звёзды важности, чипы SLA и вложений на карточке.</li>
+          <li><b>Цвет как навигация:</b> почта — терракота, чаты — синий, задачи — охра, встречи — зелёный.</li>
+          <li><b>Кому:</b> тем, кто мыслит задачами и хочет разгребать входящее как очередь.</li>
+        </ul>
+        <div class="swatches">
+          <i class="sw" style="background:#e9e5da"></i><i class="sw" style="background:#fffdf8"></i>
+          <i class="sw" style="background:#24221d"></i><i class="sw" style="background:#c24a30"></i>
+          <i class="sw" style="background:#2f6f8f"></i><i class="sw" style="background:#a97b1f"></i>
+          <span>Workshop</span>
+        </div>
+        <div class="fontnote">Segoe UI · 13 px база · крупные подписи типов карточек</div>
+        <a class="btn" href="variant-3-tablo.html" target="_blank" rel="noopener">
+          Открыть «Табло»
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </a>
+      </div>
+    </article>
+
+  </section>
+
+  <!-- comparison -->
+  <section class="compare">
+    <div class="compare-head">
+      <h2>Чем они действительно отличаются</h2>
+      <span>не цветом, а моделью работы</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Критерий</th>
+            <th>Пульт</th>
+            <th>Поток</th>
+            <th>Табло</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th>Главный экран</th>
+            <td><b>Дашборд-сетка</b><br>6 плиток одновременно</td>
+            <td><b>Лента + читалка</b><br>одно письмо в фокусе</td>
+            <td><b>Канбан дел</b><br>4 колонки по срочности</td>
+          </tr>
+          <tr>
+            <th>Как обрабатывается входящее</th>
+            <td>Смотрю сводку и проваливаюсь в нужную плитку</td>
+            <td>Иду по ленте сверху вниз, читаю и отвечаю</td>
+            <td>Перетаскиваю карточку в нужную колонку</td>
+          </tr>
+          <tr>
+            <th>Панель «Сейчас и далее»</th>
+            <td>Отдельная плитка-таймлайн</td>
+            <td>Левая колонка на всех экранах</td>
+            <td>Горизонтальная лента над доской</td>
+          </tr>
+          <tr>
+            <th>Почта и чаты вместе</th>
+            <td>В одной сетке, но разными плитками</td>
+            <td>В одной ленте с меткой типа</td>
+            <td>В одной доске с цветом типа</td>
+          </tr>
+          <tr>
+            <th>Плотность</th>
+            <td><span class="dotcell"><i></i><i></i><i></i></span> высокая</td>
+            <td><span class="dotcell"><i></i></span> низкая, читательская</td>
+            <td><span class="dotcell"><i></i><i></i></span> средняя, карточная</td>
+          </tr>
+          <tr>
+            <th>Тема</th>
+            <td>Светлая</td>
+            <td>Светлая, тёплая бумага</td>
+            <td>Светлая, цветные зоны</td>
+          </tr>
+          <tr>
+            <th>Риск при внедрении</th>
+            <td>Плотный дашборд; зато всё видно сразу, а раскладку можно настроить под себя</td>
+            <td>Минимальный: ближе всего к текущему приложению</td>
+            <td>Меняет привычку: письма становятся карточками</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="choose">
+    <div class="choose-card">
+      <h3>Как выбрать за пять минут</h3>
+      <ol>
+        <li><b>Откройте все три</b> в отдельных вкладках и поработайте в каждом по минуте: откройте письмо, переключите фильтр, отметьте задачу звездой.</li>
+        <li><b>Спросите себя:</b> «Что я хочу увидеть первым, когда сажусь за работу?» Сводку — «Пульт». Новое письмо — «Поток». Список дел — «Табло».</li>
+        <li><b>Проверьте раскладку:</b> в «Пульте» нажмите «Свободная раскладка» — подвигайте блоки, измените их размер и масштаб. Настройка сохраняется в браузере.</li>
+        <li><b>Проверьте на своих данных:</b> выбранный макет можно перенести в <code>app/renderer/index.html</code>, сохранив IPC и обработчики.</li>
+      </ol>
+    </div>
+    <div class="choose-card">
+      <h3>Что можно смешать</h3>
+      <p class="note">Основа может быть одна, а детали — из других. Например: <b>«Поток»</b> как база, но с плитками и свободной раскладкой «Пульта»; или <b>«Табло»</b> как отдельный экран «Задачи», а лента остаётся списком. Скажите, какие элементы нравятся, — соберу гибрид и доведу до рабочего приложения.</p>
+    </div>
+  </section>
+
+  <footer>
+    <span>Единое окно · концепции интерфейса · декабрь 2026</span>
+    <span>Все три макета автономны, без внешних зависимостей и сетевых запросов</span>
+  </footer>
+
+</div>
+</body>
+</html>

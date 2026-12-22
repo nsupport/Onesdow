@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Единое окно — поток · Архитектура 4. Маршрутизация</title>
+<style>
+  :root{
+    --paper:#f3f0e8; --paper-2:#fbf8f1; --paper-3:#efece3;
+    --ink:#181510; --ink-2:#3c372f; --muted:#8b8478; --muted-2:#b0a99c;
+    --line:rgba(24,21,16,.11); --soft:rgba(24,21,16,.06);
+    --accent:#b9412b; --accent-soft:#f1ddd5; --olive:#6d7059;
+    --serif:Georgia,"Iowan Old Style","Times New Roman",serif;
+    --sans:"Segoe UI Variable","Segoe UI",system-ui,sans-serif;
+  }
+  *{box-sizing:border-box} html,body{height:100%}
+  body{margin:0;color:var(--ink);font-family:var(--sans);font-size:14px;-webkit-font-smoothing:antialiased;
+       background:radial-gradient(1000px 600px at 88% -10%,rgba(185,65,43,.05),transparent 55%),var(--paper)}
+  button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+  .caps{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted-2);font-weight:600}
+  .app{height:100vh;min-height:700px;display:grid;grid-template-rows:70px minmax(0,1fr) 34px;overflow:hidden}
+  .top{display:flex;align-items:center;gap:28px;padding:0 28px;border-bottom:1px solid var(--line)}
+  .brand{display:flex;align-items:baseline;gap:10px;flex:none}
+  .brand b{font-family:var(--serif);font-size:19px;font-weight:600}
+  .brand span{font-size:9.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted-2)}
+  .nav{display:flex;gap:22px;margin:0 auto}
+  .nav button{font-size:12px;color:var(--muted);padding:5px 0;position:relative;white-space:nowrap}
+  .nav button sup{font-size:9px;color:var(--muted-2);margin-left:2px}
+  .nav button.active{color:var(--ink);font-weight:600}
+  .nav button.active::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1.5px;background:var(--accent)}
+  .whoami{display:flex;align-items:center;gap:11px;flex:none}
+  .whoami div{text-align:right;line-height:1.25}
+  .whoami b{display:block;font-size:12px}
+  .whoami span{display:block;font-size:10px;color:var(--muted)}
+  .ava{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;flex:none}
+  .rose{background:#ecd7d1;color:#8c4130}.sand{background:#e7dfc9;color:#7c6a38}.sky{background:#d6e0e4;color:#3f6675}
+  .sage{background:#dde2d3;color:#5c6a4a}.stone{background:#e0ddd6;color:#6b6457}
+  .hints{display:flex;align-items:center;gap:16px;padding:0 28px;border-top:1px solid var(--line);font-size:9.5px;color:var(--muted-2)}
+  .hints kbd{font:inherit;font-size:9px;border:1px solid var(--line);border-radius:3px;padding:0 4px;color:var(--muted)}
+  .hints .grow{flex:1}
+  .scroll{scrollbar-width:thin;scrollbar-color:#d9d2c4 transparent}
+  .scroll::-webkit-scrollbar{width:8px}.scroll::-webkit-scrollbar-thumb{background:#d9d2c4;border-radius:8px;border:2px solid var(--paper)}
+  .main{display:grid;grid-template-columns:250px minmax(0,1fr) 300px;min-height:0}
+  .queue{border-right:1px solid var(--line);display:flex;flex-direction:column;min-width:0}
+  .q-head{padding:20px 18px 12px;border-bottom:1px solid var(--line)}
+  .q-head h2{margin:0;font-family:var(--serif);font-size:22px;font-weight:600}
+  .q-head p{margin:4px 0 0;font-size:10.5px;color:var(--muted)}
+  .q-list{overflow:auto;padding:8px 0;flex:1}
+  .q-item{display:grid;grid-template-columns:16px minmax(0,1fr);gap:9px;padding:10px 16px;cursor:pointer;border-left:2px solid transparent}
+  .q-item:hover{background:rgba(255,255,255,.4)}
+  .q-item.active{background:var(--paper-2);border-left-color:var(--accent)}
+  .q-item input{accent-color:var(--accent);margin:2px 0 0}
+  .q-item b{display:block;font-family:var(--serif);font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .q-item span{display:block;font-size:9.5px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .q-item em{font-style:normal;font-size:8.5px;border:1px solid var(--line);border-radius:3px;padding:1px 4px;color:var(--muted-2);float:right}
+  .q-item em.hot{color:var(--accent);border-color:rgba(185,65,43,.3);background:var(--accent-soft)}
+
+  .decision{min-width:0;display:flex;flex-direction:column;background:var(--paper-2)}
+  .d-head{padding:20px 26px 0;border-bottom:1px solid var(--line)}
+  .d-head h1{margin:0;font-family:var(--serif);font-size:27px;font-weight:500}
+  .d-head p{margin:4px 0 12px;font-size:10.5px;color:var(--muted)}
+  .stages{display:flex;gap:8px}
+  .stage{flex:1;border:1px solid var(--line);border-radius:7px;padding:8px 10px;background:rgba(255,255,255,.5)}
+  .stage b{display:block;font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted-2)}
+  .stage span{font-family:var(--serif);font-size:18px}
+  .stage.now{border-color:var(--accent);background:var(--accent-soft)}
+  .stage.now span{color:var(--accent)}
+  .d-body{overflow:auto;padding:20px 26px;flex:1}
+  .d-card{border:1px solid var(--line);border-radius:10px;background:var(--paper-2);padding:18px 20px;box-shadow:0 8px 24px rgba(24,21,16,.05)}
+  .d-card .meta{display:flex;gap:8px;align-items:center;font-size:9.5px;color:var(--muted-2);text-transform:uppercase;letter-spacing:.06em}
+  .d-card h2{margin:8px 0 10px;font-family:var(--serif);font-size:24px;font-weight:600;line-height:1.2}
+  .d-person{display:flex;align-items:center;gap:10px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+  .d-person .ava{width:32px;height:32px}
+  .d-person b{display:block;font-size:11.5px}.d-person span{font-size:10px;color:var(--muted)}
+  .d-text{margin-top:12px;font-size:12px;line-height:1.6;color:var(--ink-2)}
+  .d-actions{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+  .d-actions button{border:1px solid var(--line);border-radius:6px;padding:7px 11px;font-size:10.5px;background:rgba(255,255,255,.55)}
+  .d-actions button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .d-actions button:hover{border-color:var(--accent)}
+  .batch{margin-top:14px;border:1px dashed var(--line);border-radius:8px;padding:12px 14px;display:flex;align-items:center;gap:12px;font-size:10.5px;color:var(--muted)}
+  .batch b{color:var(--accent);font-family:var(--serif);font-size:16px}
+  .batch button{margin-left:auto;border-bottom:1px solid rgba(185,65,43,.35);color:var(--accent);font-size:10.5px}
+
+  .rules{border-left:1px solid var(--line);background:var(--paper-2);overflow:auto;padding:18px 18px 20px}
+  .rules h4{margin:0 0 10px;font-family:var(--serif);font-size:14px;font-weight:600}
+  .rule{border:1px solid var(--line);border-radius:7px;padding:9px 10px;margin-bottom:8px;font-size:10px;line-height:1.4;cursor:pointer;background:rgba(255,255,255,.45)}
+  .rule b{display:block;font-size:10.5px}.rule span{color:var(--muted)}
+  .rule.on{border-color:var(--accent);background:var(--accent-soft)}
+  .log{margin-top:18px;border-top:1px solid var(--line);padding-top:14px}
+  .log div{font-size:9.5px;color:var(--muted);padding:4px 0;border-bottom:1px solid var(--soft)}
+  .log b{color:var(--ink-2);font-weight:600}
+  .now{margin-top:18px;border-top:1px solid var(--line);padding-top:14px}
+  .now b{display:block;font-size:11px;margin-top:5px}
+  .now span{font-size:9.5px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand"><b>Единое окно</b><span>поток · 4 · Маршрутизация</span></div>
+    <nav class="nav">
+      <button class="active">Лента <sup>8</sup></button><button>Почта <sup>12</sup></button>
+      <button>Чаты <sup>4</sup></button><button>Календарь</button><button>Задачи <sup>4</sup></button><button>Ассистенты</button>
+    </nav>
+    <div class="whoami"><div><b>Евгений Гуляев</b><span>15 декабря · 10:38 МСК</span></div><div class="ava stone">ЕГ</div></div>
+  </header>
+  <div class="main">
+    <section class="queue">
+      <div class="q-head"><h2>Входящее</h2><p>Отметьте нужные и примите решение</p></div>
+      <div class="q-list scroll" id="qList">
+        <div class="q-item active" data-id="m1"><input type="checkbox"><div><b>КП на поставку до конца месяца</b><span>Анна Иванова · Ромашка</span><em class="hot">срок 2 ч</em></div></div>
+        <div class="q-item" data-id="c1"><input type="checkbox"><div><b>Финальная смета в чате</b><span>Игорь Смирнов · Проект «Альфа»</span><em>2</em></div></div>
+        <div class="q-item" data-id="m2"><input type="checkbox"><div><b>Договор подписан</b><span>Пётр Контактов · Вектор</span><em>важно</em></div></div>
+        <div class="q-item" data-id="m3"><input type="checkbox"><div><b>Акт сверки за ноябрь</b><span>Мария Соколова · Бухгалтерия</span><em class="hot">сегодня</em></div></div>
+        <div class="q-item" data-id="e1"><input type="checkbox"><div><b>Приглашение на 11:40</b><span>Павел Плетнев · Календарь</span><em>встреча</em></div></div>
+        <div class="q-item" data-id="c2"><input type="checkbox"><div><b>Счёт на оплату</b><span>Мария Соколова · Бухгалтерия</span><em>1</em></div></div>
+        <div class="q-item" data-id="m4"><input type="checkbox"><div><b>Материалы к встрече</b><span>Сергей Ковалёв · Вектор</span><em>вчера</em></div></div>
+      </div>
+    </section>
+
+    <section class="decision">
+      <div class="d-head">
+        <h1>Принятие решения</h1>
+        <p>Одно сообщение в фокусе, package — ниже, правила — справа</p>
+        <div class="stages">
+          <div class="stage"><b>Входящее</b><span id="cntIn">7</span></div>
+          <div class="stage"><b>В работе</b><span id="cntWork">2</span></div>
+          <div class="stage now"><b>Решение</b><span>1</span></div>
+          <div class="stage"><b>Архив</b><span id="cntArchive">14</span></div>
+        </div>
+      </div>
+      <div class="d-body scroll">
+        <div class="d-card">
+          <div class="meta"><span id="dKind">Письмо · Exchange</span><span id="dTime">10:31</span></div>
+          <h2 id="dTitle">КП на поставку до конца месяца</h2>
+          <div class="d-person"><div class="ava rose" id="dFace">АИ</div><div><b id="dFrom">Анна Иванова</b><span id="dMail">a.ivanova@romashka.ru · Ромашка</span></div></div>
+          <div class="d-text" id="dText"><p>Просим направить актуальное коммерческое предложение на поставку до конца месяца. Интересует партия из 120 единиц, поставка на площадку в Химках.</p><p>Подскажите сроки и условия оплаты.</p></div>
+          <div class="d-actions">
+            <button class="primary" data-do="reply">Ответить</button>
+            <button data-do="work">В работу</button>
+            <button data-do="archive">В архив</button>
+            <button data-do="delegate">Назначить</button>
+          </div>
+        </div>
+        <div class="batch"><span>Выбрано: <b id="selCount">0</b></span><button id="batchArchive">Пакетно в архив</button><button id="clearSel">Снять выделение</button></div>
+      </div>
+    </section>
+
+    <aside class="rules scroll">
+      <h4>Правила маршрутизации</h4>
+      <div class="rule on"><b>Ответ в срок &lt; 2 ч</b><span>письма с SLA → «Решение»</span></div>
+      <div class="rule on"><b>Бухгалтерия</b><span>вложения → «В работу»</span></div>
+      <div class="rule"><b>Отдел продаж</b><span>информационные → «Архив»</span></div>
+      <div class="rule"><b>Календарь</b><span>приглашения → «Решение»</span></div>
+      <div class="log" id="log">
+        <div><b>10:36</b> «Договор подписан» → Архив</div>
+        <div><b>10:22</b> «Финальная смета» → Решение</div>
+      </div>
+      <div class="now"><span class="caps">Сейчас и далее</span><b>11:40 · Собеседование в Юникон</b><span>Подготовить вопросы за 20 минут</span></div>
+    </aside>
+  </div>
+  <footer class="hints"><span><kbd>↑</kbd><kbd>↓</kbd> навигация</span><span><kbd>↵</kbd> открыть</span><span><kbd>r</kbd> ответить</span><span><kbd>/</kbd> поиск</span><span class="grow"></span><span>Exchange EWS · Bitrix24 · синхронизировано 10:38</span></footer>
+</div>
+<script>
+(function(){
+  var D={
+    m1:{k:'Письмо · Exchange',t:'КП на поставку до конца месяца',f:'Анна Иванова',m:'a.ivanova@romashka.ru · Ромашка',d:'10:31',a:'АИ',c:'rose',b:'<p>Просим направить актуальное коммерческое предложение на поставку до конца месяца. Интересует партия из 120 единиц, поставка на площадку в Химках.</p><p>Подскажите сроки и условия оплаты.</p>'},
+    c1:{k:'Чат · Bitrix24',t:'Финальная смета в чате',f:'Игорь Смирнов',m:'Проект «Альфа» · 4 участника',d:'10:24',a:'ИС',c:'sky',b:'<p>Игорь: скинул финальную смету. Посмотри до планёрки — вопросы лучше собрать сразу.</p><p>Если ок, завтра отправляем клиенту.</p>'},
+    m2:{k:'Письмо · Exchange',t:'Договор подписан',f:'Пётр Контактов',m:'p.kontaktov@vektor.ru · Вектор',d:'09:54',a:'ПК',c:'sand',b:'<p>Подписанный договор во вложении. Оригиналы передам курьером завтра до обеда.</p>'},
+    m3:{k:'Письмо · Exchange',t:'Акт сверки за ноябрь',f:'Мария Соколова',m:'m.sokolova@ubpo.ru · Бухгалтерия',d:'09:47',a:'МС',c:'sage',b:'<p>Во вложении акт сверки за ноябрь. Прошу проверить суммы до пятницы.</p>'},
+    e1:{k:'Встреча · Календарь',t:'Приглашение на 11:40',f:'Павел Плетнев',m:'Собеседование · Teams',d:'09:20',a:'13',c:'stone',b:'<p>Приглашение на собеседование на позицию руководителя проектов. Ссылка Teams и повестка во вложении.</p>'},
+    c2:{k:'Чат · Bitrix24',t:'Счёт на оплату',f:'Мария Соколова',m:'Бухгалтерия · 6 участников',d:'09:02',a:'БХ',c:'stone',b:'<p>Мария: счёт прикрепила, оплата до 15 декабря. Сумма и реквизиты не менялись.</p>'},
+    m4:{k:'Письмо · Exchange',t:'Материалы к встрече',f:'Сергей Ковалёв',m:'s.kovalev@vektor.ru · Вектор',d:'вчера',a:'СК',c:'stone',b:'<p>Прикладываю презентацию и смету. Основные тезисы — на слайдах 4–7.</p>'}
+  };
+  var qList=document.getElementById('qList'), log=document.getElementById('log');
+  var active='m1', work=2, archive=14;
+  function open(id){
+    var x=D[id]; if(!x) return; active=id;
+    document.querySelectorAll('.q-item').forEach(function(n){n.classList.toggle('active',n.dataset.id===id)});
+    document.getElementById('dKind').textContent=x.k;
+    document.getElementById('dTime').textContent=x.d;
+    document.getElementById('dTitle').textContent=x.t;
+    document.getElementById('dFrom').textContent=x.f;
+    document.getElementById('dMail').textContent=x.m;
+    document.getElementById('dText').innerHTML=x.b;
+    var f=document.getElementById('dFace'); f.textContent=x.a; f.className='ava '+x.c;
+  }
+  function addLog(action){
+    var d=document.createElement('div');
+    d.innerHTML='<b>10:38</b> «'+D[active].t+'» → '+action;
+    log.insertBefore(d,log.firstChild);
+  }
+  function refreshCounts(){
+    document.getElementById('cntIn').textContent=document.querySelectorAll('.q-item').length;
+    document.getElementById('cntWork').textContent=work;
+    document.getElementById('cntArchive').textContent=archive;
+  }
+  function updateSel(){
+    document.getElementById('selCount').textContent=document.querySelectorAll('.q-item input:checked').length;
+  }
+  qList.addEventListener('click',function(e){
+    if(e.target.closest('input')) return;
+    var item=e.target.closest('.q-item'); if(item) open(item.dataset.id);
+  });
+  qList.addEventListener('change',updateSel);
+  document.querySelector('.d-actions').addEventListener('click',function(e){
+    var b=e.target.closest('[data-do]'); if(!b) return;
+    var doIt=b.dataset.do;
+    if(doIt==='reply'||doIt==='work'){work++}
+    if(doIt==='work'||doIt==='archive'){archive++; var cur=document.querySelector('.q-item.active'); if(cur) cur.remove()}
+    if(doIt==='reply') addLog('Ответ подготовлен');
+    if(doIt==='work') addLog('В работу');
+    if(doIt==='archive') addLog('Архив');
+    if(doIt==='delegate') addLog('Назначено Игорю');
+    refreshCounts();
+    var next=document.querySelector('.q-item'); if(next) open(next.dataset.id);
+  });
+  document.getElementById('batchArchive').addEventListener('click',function(){
+    var checked=[...document.querySelectorAll('.q-item input:checked')];
+    checked.forEach(function(input){input.closest('.q-item').remove();archive++});
+    addLog('Пакетно в архив ('+checked.length+')');refreshCounts();updateSel();
+    var next=document.querySelector('.q-item'); if(next) open(next.dataset.id);
+  });
+  document.getElementById('clearSel').addEventListener('click',function(){
+    document.querySelectorAll('.q-item input').forEach(function(i){i.checked=false});updateSel();
+  });
+  document.querySelectorAll('.rule').forEach(function(r){r.addEventListener('click',function(){r.classList.toggle('on')})});
+})();
+</script>
+</body>
+</html>

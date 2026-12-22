@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Единое окно — поток · Архитектура 6. SLA-очередь</title>
+<style>
+  :root{
+    --paper:#f3f0e8; --paper-2:#fbf8f1; --paper-3:#efece3;
+    --ink:#181510; --ink-2:#3c372f; --muted:#8b8478; --muted-2:#b0a99c;
+    --line:rgba(24,21,16,.11); --soft:rgba(24,21,16,.06);
+    --accent:#b9412b; --accent-soft:#f1ddd5; --olive:#6d7059;
+    --serif:Georgia,"Iowan Old Style","Times New Roman",serif;
+    --sans:"Segoe UI Variable","Segoe UI",system-ui,sans-serif;
+  }
+  *{box-sizing:border-box} html,body{height:100%}
+  body{margin:0;color:var(--ink);font-family:var(--sans);font-size:14px;-webkit-font-smoothing:antialiased;
+       background:radial-gradient(1000px 600px at 88% -10%,rgba(185,65,43,.05),transparent 55%),var(--paper)}
+  button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+  .caps{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted-2);font-weight:600}
+  .app{height:100vh;min-height:700px;display:grid;grid-template-rows:70px minmax(0,1fr) 34px;overflow:hidden}
+  .top{display:flex;align-items:center;gap:28px;padding:0 28px;border-bottom:1px solid var(--line)}
+  .brand{display:flex;align-items:baseline;gap:10px;flex:none}
+  .brand b{font-family:var(--serif);font-size:19px;font-weight:600}
+  .brand span{font-size:9.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted-2)}
+  .nav{display:flex;gap:22px;margin:0 auto}
+  .nav button{font-size:12px;color:var(--muted);padding:5px 0;position:relative;white-space:nowrap}
+  .nav button sup{font-size:9px;color:var(--muted-2);margin-left:2px}
+  .nav button.active{color:var(--ink);font-weight:600}
+  .nav button.active::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1.5px;background:var(--accent)}
+  .whoami{display:flex;align-items:center;gap:11px;flex:none}
+  .whoami div{text-align:right;line-height:1.25}
+  .whoami b{display:block;font-size:12px}
+  .whoami span{display:block;font-size:10px;color:var(--muted)}
+  .ava{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;flex:none}
+  .rose{background:#ecd7d1;color:#8c4130}.sand{background:#e7dfc9;color:#7c6a38}.sky{background:#d6e0e4;color:#3f6675}
+  .sage{background:#dde2d3;color:#5c6a4a}.stone{background:#e0ddd6;color:#6b6457}
+  .hints{display:flex;align-items:center;gap:16px;padding:0 28px;border-top:1px solid var(--line);font-size:9.5px;color:var(--muted-2)}
+  .hints kbd{font:inherit;font-size:9px;border:1px solid var(--line);border-radius:3px;padding:0 4px;color:var(--muted)}
+  .hints .grow{flex:1}
+  .scroll{scrollbar-width:thin;scrollbar-color:#d9d2c4 transparent}
+  .scroll::-webkit-scrollbar{width:8px}.scroll::-webkit-scrollbar-thumb{background:#d9d2c4;border-radius:8px;border:2px solid var(--paper)}
+  .main{display:grid;grid-template-columns:220px minmax(0,1fr) 330px;min-height:0}
+  .buckets{border-right:1px solid var(--line);padding:18px 14px;overflow:auto}
+  .buckets h2{margin:0 0 4px;font-family:var(--serif);font-size:21px;font-weight:600}
+  .buckets p{margin:0 0 12px;font-size:10px;color:var(--muted)}
+  .bucket{border:1px solid var(--line);border-radius:8px;padding:10px 11px;margin-bottom:8px;cursor:pointer;background:rgba(255,255,255,.4)}
+  .bucket:hover{border-color:rgba(185,65,43,.3)}
+  .bucket.active{border-color:var(--accent);background:var(--accent-soft)}
+  .bucket b{display:block;font-family:var(--serif);font-size:14px;font-weight:600}
+  .bucket span{font-size:9.5px;color:var(--muted)}
+  .bucket em{float:right;font-style:normal;font-family:var(--serif);font-size:17px;color:var(--accent)}
+  .bucket.calm em{color:var(--olive)}
+
+  .queue-main{border-right:1px solid var(--line);display:flex;flex-direction:column;min-width:0}
+  .sla-head{padding:20px 24px 0;border-bottom:1px solid var(--line)}
+  .sla-head h1{margin:0;font-family:var(--serif);font-size:27px;font-weight:500}
+  .sla-head p{margin:4px 0 10px;font-size:10.5px;color:var(--muted)}
+  .sla-toolbar{display:flex;gap:12px;padding-bottom:10px;font-size:10px;color:var(--muted)}
+  .sla-toolbar button{color:var(--muted);padding-bottom:6px;position:relative}
+  .sla-toolbar button.active{color:var(--accent);font-weight:600}
+  .sla-toolbar button.active::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1.5px;background:var(--accent)}
+  .sla-list{overflow:auto;flex:1;padding:10px 16px 20px}
+  .sla-item{border:1px solid var(--line);border-radius:9px;background:var(--paper-2);padding:11px 13px;margin-bottom:9px;cursor:pointer;position:relative;overflow:hidden}
+  .sla-item:hover{border-color:rgba(185,65,43,.3)}
+  .sla-item.active{border-color:var(--accent);box-shadow:0 0 0 2px rgba(185,65,43,.1)}
+  .sla-item .row{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:10px;align-items:center}
+  .sla-item .ava{width:30px;height:30px;font-size:9px}
+  .sla-item h3{margin:0;font-family:var(--serif);font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sla-item p{margin:2px 0 0;font-size:10px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sla-item time{font-size:10px;color:var(--accent);font-weight:600;font-variant-numeric:tabular-nums}
+  .bar{height:3px;background:rgba(24,21,16,.07);border-radius:2px;margin-top:9px;overflow:hidden}
+  .bar i{display:block;height:100%;background:var(--accent);border-radius:2px}
+  .sla-item.calm time{color:var(--olive)} .sla-item.calm .bar i{background:var(--olive)}
+  .sla-item.done{opacity:.5}
+  .sla-item.done time{color:var(--muted-2)} .sla-item.done .bar i{background:var(--muted-2)}
+
+  .sla-detail{overflow:auto;padding:18px 20px 20px;background:var(--paper-2)}
+  .sla-detail .caps{color:var(--accent)}
+  .sla-detail h3{margin:8px 0 12px;font-family:var(--serif);font-size:21px;line-height:1.25;font-weight:600}
+  .sla-person{display:flex;gap:9px;align-items:center;padding-bottom:12px;border-bottom:1px solid var(--line)}
+  .sla-person .ava{width:32px;height:32px}
+  .sla-person b{display:block;font-size:11.5px}.sla-person span{font-size:9.5px;color:var(--muted)}
+  .sla-text{margin-top:12px;font-size:11.5px;line-height:1.6;color:var(--ink-2)}
+  .timer{margin-top:14px;border:1px solid var(--line);border-radius:8px;padding:11px 12px;background:rgba(185,65,43,.04)}
+  .timer b{font-family:var(--serif);font-size:18px;color:var(--accent)}
+  .timer span{display:block;font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted-2);margin-bottom:4px}
+  .sla-detail textarea{width:100%;height:54px;margin-top:12px;border:1px solid var(--line);border-radius:7px;background:rgba(255,255,255,.6);resize:none;padding:8px;font:inherit;font-size:11px;outline:none}
+  .sla-buttons{display:flex;gap:8px;margin-top:8px}
+  .sla-buttons button{flex:1;border:1px solid var(--line);border-radius:6px;padding:7px;font-size:10.5px;background:rgba(255,255,255,.55)}
+  .sla-buttons button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .agenda{margin-top:18px;border-top:1px solid var(--line);padding-top:14px}
+  .agenda h4{margin:0 0 8px;font-family:var(--serif);font-size:14px;font-weight:600}
+  .agenda div{font-size:10px;color:var(--muted);padding:4px 0;border-bottom:1px solid var(--soft)}
+  .agenda b{color:var(--ink-2);font-weight:600}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand"><b>Единое окно</b><span>поток · 6 · SLA-очередь</span></div>
+    <nav class="nav">
+      <button class="active">Лента <sup>8</sup></button><button>Почта <sup>12</sup></button>
+      <button>Чаты <sup>4</sup></button><button>Календарь</button><button>Задачи <sup>4</sup></button><button>Ассистенты</button>
+    </nav>
+    <div class="whoami"><div><b>Евгений Гуляев</b><span>15 декабря · 10:38 МСК</span></div><div class="ava stone">ЕГ</div></div>
+  </header>
+  <div class="main">
+    <aside class="buckets scroll">
+      <h2>Сроки</h2><p>Очередь по времени ответа</p>
+      <div class="bucket active" data-b="late"><em>2</em><b>Просрочено</b><span>нужен ответ сейчас</span></div>
+      <div class="bucket" data-b="hour"><em>2</em><b>До 1 часа</b><span>10:38 – 11:38</span></div>
+      <div class="bucket" data-b="today"><em>2</em><b>Сегодня</b><span>до конца рабочего дня</span></div>
+      <div class="bucket calm" data-b="later"><em>1</em><b>Позже</b><span>завтра и далее</span></div>
+      <div class="now" style="margin-top:18px;border-top:1px solid var(--line);padding-top:14px;font-size:10px;color:var(--muted)"><span class="caps">Правило</span><br>Просроченные всегда выше, ответы без SLA — в конце.</div>
+    </aside>
+
+    <section class="queue-main">
+      <div class="sla-head"><h1>Очередь ответов</h1><p>Сортировка по времени до дедлайна, а не по дате письма</p>
+        <div class="sla-toolbar"><button class="active" data-s="deadline">По сроку</button><button data-s="sender">По отправителю</button><button data-s="amount">По сумме</button></div>
+      </div>
+      <div class="sla-list scroll" id="slaList"></div>
+    </section>
+
+    <aside class="sla-detail scroll">
+      <span class="caps" id="sKind">Письмо · Exchange</span>
+      <h3 id="sTitle">Акт сверки за ноябрь</h3>
+      <div class="sla-person"><div class="ava sage" id="sFace">МС</div><div><b id="sFrom">Мария Соколова</b><span id="sMail">Бухгалтерия · m.sokolova@ubpo.ru</span></div></div>
+      <div class="sla-text" id="sText">Во вложении акт сверки за ноябрь. Прошу проверить суммы до пятницы.</div>
+      <div class="timer"><span>До дедлайна</span><b id="sTimer">−35 мин</b></div>
+      <textarea id="sReply" placeholder="Ответить…"></textarea>
+      <div class="sla-buttons"><button class="primary" id="sSend">Ответить и закрыть</button><button id="sWork">В работу</button></div>
+      <div class="agenda"><h4>Сейчас и далее</h4><div><b>10:00–11:00</b> планёрка ДТСУ · идёт сейчас</div><div><b>11:40</b> собеседование в Юникон</div><div><b>13:00</b> блок ответов, 30 минут</div></div>
+    </aside>
+  </div>
+  <footer class="hints"><span><kbd>↑</kbd><kbd>↓</kbd> навигация</span><span><kbd>↵</kbd> открыть</span><span><kbd>r</kbd> ответить</span><span><kbd>/</kbd> поиск</span><span class="grow"></span><span>Exchange EWS · Bitrix24 · синхронизировано 10:38</span></footer>
+</div>
+<script>
+(function(){
+  var items=[
+    {id:'m3',deadline:-35,t:'Акт сверки за ноябрь',f:'Мария Соколова',m:'Бухгалтерия · m.sokolova@ubpo.ru',a:'МС',c:'sage',k:'Письмо · Exchange',b:'Во вложении акт сверки за ноябрь. Прошу проверить суммы до пятницы.',amount:0},
+    {id:'c2',deadline:-12,t:'Счёт на оплату №184',f:'Мария Соколова',m:'Бухгалтерия · чат',a:'БХ',c:'stone',k:'Чат · Bitrix24',b:'Счёт прикрепила, оплата до 15 декабря. Сумма и реквизиты не менялись.',amount:184000},
+    {id:'m1',deadline:42,t:'КП на поставку до конца месяца',f:'Анна Иванова',m:'Ромашка · a.ivanova@romashka.ru',a:'АИ',c:'rose',k:'Письмо · Exchange',b:'Просим направить актуальное предложение на поставку до конца месяца. Партия 120 единиц, поставка в Химках.',amount:1240000},
+    {id:'c1',deadline:85,t:'Финальная смета в чате',f:'Игорь Смирнов',m:'Проект «Альфа» · чат',a:'ИС',c:'sky',k:'Чат · Bitrix24',b:'Посмотри смету до планёрки — вопросы лучше собрать сразу.',amount:0},
+    {id:'m2',deadline:190,t:'Договор подписан',f:'Пётр Контактов',m:'Вектор · p.kontaktov@vektor.ru',a:'ПК',c:'sand',k:'Письмо · Exchange',b:'Оригиналы передам курьером завтра до обеда, копию отправим почтой.',amount:0},
+    {id:'e1',deadline:360,t:'Собеседование в Юникон',f:'Павел Плетнев',m:'Календарь · Teams',a:'13',c:'stone',k:'Встреча · Календарь',b:'Приглашение на 11:40, ссылка Teams и повестка во вложении.',amount:0},
+    {id:'m4',deadline:1440,t:'Материалы к встрече',f:'Сергей Ковалёв',m:'Вектор · s.kovalev@vektor.ru',a:'СК',c:'stone',k:'Письмо · Exchange',b:'Презентация и смета, правки до завтрашней встречи.',amount:0}
+  ];
+  function bucket(x){
+    if(x.done) return 'done';
+    if(x.deadline<0) return 'late';
+    if(x.deadline<60) return 'hour';
+    if(x.deadline<720) return 'today';
+    return 'later';
+  }
+  function label(x){
+    if(x.done) return 'отвечено';
+    if(x.deadline<0) return '−'+Math.abs(x.deadline)+' мин';
+    if(x.deadline<60) return x.deadline+' мин';
+    if(x.deadline<720) return Math.round(x.deadline/60)+' ч';
+    return Math.round(x.deadline/1440)+' д';
+  }
+  var activeBucket='late', sortBy='deadline', activeId=null;
+  function visible(){
+    return items.filter(function(x){return bucket(x)===activeBucket})
+      .sort(function(a,b){
+        if(sortBy==='sender') return a.f.localeCompare(b.f);
+        if(sortBy==='amount') return b.amount-a.amount;
+        return a.deadline-b.deadline;
+      });
+  }
+  function renderList(){
+    var list=document.getElementById('slaList'), arr=visible(); list.innerHTML='';
+    arr.forEach(function(x){
+      var el=document.createElement('div');
+      var pct=x.deadline<0?100:Math.max(6,Math.min(100,100-Math.round(x.deadline/1440*100)));
+      el.className='sla-item'+(x.deadline>=60&&x.deadline<720?' calm':'')+(x.id===activeId?' active':'');
+      el.dataset.id=x.id;
+      el.innerHTML='<div class="row"><div class="ava '+x.c+'">'+x.a+'</div><div><h3>'+x.t+'</h3><p>'+x.f+' · '+x.m+'</p></div><time>'+label(x)+'</time></div><div class="bar"><i style="width:'+pct+'%"></i></div>';
+      list.appendChild(el);
+    });
+    if(!arr.length) list.innerHTML='<div style="padding:30px 0;text-align:center;color:var(--muted-2);font-size:11px">В этой очереди пусто</div>';
+    if(arr.length) open(arr[0].id); else clearDetail();
+  }
+  function open(id){
+    var x=items.find(function(i){return i.id===id}); if(!x)return;activeId=id;
+    document.querySelectorAll('.sla-item').forEach(function(n){n.classList.toggle('active',n.dataset.id===id)});
+    document.getElementById('sKind').textContent=x.k;
+    document.getElementById('sTitle').textContent=x.t;
+    document.getElementById('sFrom').textContent=x.f;
+    document.getElementById('sMail').textContent=x.m;
+    document.getElementById('sText').textContent=x.b;
+    document.getElementById('sTimer').textContent=label(x);
+    var f=document.getElementById('sFace');f.textContent=x.a;f.className='ava '+x.c;
+    document.getElementById('sReply').value='';
+  }
+  function clearDetail(){activeId=null;document.getElementById('sTitle').textContent='Очередь пуста';document.getElementById('sTimer').textContent='—';document.getElementById('sReply').value='';}
+  function updateCounts(){
+    ['late','hour','today','later'].forEach(function(b){
+      var el=document.querySelector('.bucket[data-b="'+b+'"] em');
+      if(el) el.textContent=items.filter(function(x){return bucket(x)===b}).length;
+    });
+  }
+  document.querySelectorAll('.bucket').forEach(function(b){b.addEventListener('click',function(){
+    document.querySelectorAll('.bucket').forEach(function(n){n.classList.remove('active')});b.classList.add('active');activeBucket=b.dataset.b;renderList();
+  })});
+  document.querySelector('.sla-toolbar').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;
+    document.querySelectorAll('.sla-toolbar button').forEach(function(n){n.classList.remove('active')});b.classList.add('active');sortBy=b.dataset.s;renderList();
+  });
+  document.getElementById('slaList').addEventListener('click',function(e){var el=e.target.closest('.sla-item');if(el)open(el.dataset.id)});
+  document.getElementById('sWork').addEventListener('click',function(){
+    if(!activeId)return;var x=items.find(function(i){return i.id===activeId});x.deadline=Math.max(x.deadline,120);updateCounts();renderList();
+  });
+  document.getElementById('sSend').addEventListener('click',function(){
+    if(!activeId)return;var x=items.find(function(i){return i.id===activeId});var text=document.getElementById('sReply').value.trim();
+    x.done=true;x.deadline=0;updateCounts();renderList();
+  });
+  renderList();updateCounts();
+})();
+</script>
+</body>
+</html>

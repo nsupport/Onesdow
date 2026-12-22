@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https: http:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; font-src 'self' data:">
+<title>Письмо</title>
+<style>
+  :root{
+    --bg:#eef1f6; --surface:#ffffff; --surface-2:#f7f9fc; --surface-3:#eef2f7;
+    --line:#e2e8f0; --line-2:#eef2f7; --text:#172033; --muted:#677089;
+    --accent:#2563eb; --accent-soft:#eaf1ff;
+    --fs-micro:8pt; --fs-small:9pt; --fs-body:10pt; --fs-large:15pt; --fs-title:20pt;
+    --font-mail:"Microsoft Sans Serif","Segoe UI",Arial,sans-serif;
+    --shadow:0 1px 2px rgba(16,24,40,.05),0 4px 14px rgba(16,24,40,.06);
+    --radius:10px;
+  }
+  body.dark{
+    --bg:#0f1420; --surface:#151c2b; --surface-2:#1b2434; --surface-3:#222d40;
+    --line:#2b374d; --line-2:#232e42; --text:#e8edf7; --muted:#9aa7bd;
+    --accent:#6ea8ff; --accent-soft:#1b2b47;
+  }
+  /* Те же темы, что в основном окне. */
+  body[data-theme="blue"]{--bg:#eaf1fb;--surface:#ffffff;--surface-2:#f4f8ff;--surface-3:#e4edfb;--line:#d5e2f6;--line-2:#e6eefb;--text:#14213a;--muted:#5f6f89;--accent:#1d4ed8;--accent-soft:#e3ecff}
+  body[data-theme="green"]{--bg:#eef7f2;--surface:#ffffff;--surface-2:#f4fbf7;--surface-3:#e3f3ea;--line:#cfe8d8;--line-2:#e4f4ea;--text:#132b22;--muted:#5c7268;--accent:#0b7a55;--accent-soft:#e0f5eb}
+  body[data-theme="purple"]{--bg:#f4f0ff;--surface:#ffffff;--surface-2:#faf7ff;--surface-3:#ece5ff;--line:#ddd2f7;--line-2:#eee7ff;--text:#241a3d;--muted:#6a5d84;--accent:#6d4aff;--accent-soft:#ece5ff}
+  body[data-theme="sand"]{--bg:#fbf4e8;--surface:#fffdf8;--surface-2:#fdf8ef;--surface-3:#f6ead7;--line:#e8d8bd;--line-2:#f3e7d3;--text:#332618;--muted:#7a6a55;--accent:#a15c00;--accent-soft:#f8ecd9}
+  body.dark[data-theme="blue"]{--bg:#0a1020;--surface:#111827;--surface-2:#162034;--surface-3:#1d2a42;--line:#2b3b57;--line-2:#223049;--text:#e8eefb;--muted:#93a3bd;--accent:#7aa7ff;--accent-soft:#172b50}
+  body.dark[data-theme="green"]{--bg:#08140f;--surface:#0f1b15;--surface-2:#13241b;--surface-3:#193024;--line:#284535;--line-2:#1e3629;--text:#e6f2ec;--muted:#91a99d;--accent:#5bd6a0;--accent-soft:#103125}
+  body.dark[data-theme="purple"]{--bg:#0e0a1a;--surface:#161125;--surface-2:#1c1630;--surface-3:#241c3d;--line:#382c58;--line-2:#2a2145;--text:#eee9fb;--muted:#a498bd;--accent:#b49aff;--accent-soft:#241a45}
+  body.dark[data-theme="sand"]{--bg:#17120c;--surface:#201a12;--surface-2:#282116;--surface-3:#32281b;--line:#493b28;--line-2:#3a2f20;--text:#f4ecdf;--muted:#b3a38e;--accent:#e0a34a;--accent-soft:#332714}
+  body.dark[data-theme="graphite"]{--bg:#0b0e13;--surface:#12161d;--surface-2:#171c25;--surface-3:#1e2430;--line:#2a3240;--line-2:#222a36;--text:#e6eaf0;--muted:#98a2b3;--accent:#a7b4c6;--accent-soft:#1e2632}
+  body[data-density="comfortable"] .reader-main{padding:30px 36px 54px}
+  body[data-density="compact"] .reader-main{padding:18px 20px 32px}
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font-mail);font-size:var(--fs-body)}
+  .reader{height:100%;overflow:auto;background:var(--surface)}
+  /* Письмо заполняет всё доступное окно: без центрирования и ограничения ширины. */
+  .reader-main{width:100%;max-width:none;margin:0;padding:24px 28px 44px}
+  .topbar{display:flex;align-items:center;gap:10px;margin-bottom:18px;padding-bottom:12px;border-bottom:1px solid var(--line-2)}
+  .topbar .src{font-size:var(--fs-small);font-weight:700;color:var(--accent);letter-spacing:.04em;text-transform:uppercase}
+  .topbar .spacer{flex:1}
+  .btn{height:30px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2);color:var(--text);font:inherit;font-size:var(--fs-small);cursor:pointer}
+  .btn:hover{border-color:var(--accent);background:var(--accent-soft)}
+  .msg-head{margin-bottom:18px;padding-bottom:16px;border-bottom:1px solid var(--line-2)}
+  .msg-head h1{margin:0 0 10px;font-size:var(--fs-title);line-height:1.25;font-weight:700}
+  .msg-recipients{display:grid;gap:3px;margin:0 0 12px}
+  .recipient-line{display:grid;grid-template-columns:112px minmax(0,1fr);gap:8px;font-size:var(--fs-small);line-height:1.45}
+  .recipient-label{color:var(--muted);font-weight:600}
+  .recipient-value{color:var(--text);word-break:break-word}
+  .meta{display:flex;gap:8px;flex-wrap:wrap;align-items:center;color:var(--muted);font-size:var(--fs-small)}
+  .meta b{color:var(--text)}
+  .company-chip{background:var(--surface-3);color:var(--muted);border-radius:999px;padding:2px 8px;font-size:var(--fs-small);font-weight:600}
+  .msg-body{font-size:var(--fs-body);line-height:1.72;color:var(--text);font-family:var(--font-mail)}
+  .msg-body p{margin:0 0 13px}
+  .msg-body p:last-child{margin-bottom:0}
+  .msg-body img{max-width:100%;height:auto}
+  .msg-body img[data-blocked]{max-width:180px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2)}
+  .attach{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:9px;padding:8px 11px;background:var(--surface-2);font-size:var(--fs-small);margin-top:14px;margin-right:8px}
+  .attach .muted{color:var(--muted)}
+  .empty{padding:44px 20px;text-align:center;color:var(--muted);font-size:var(--fs-body)}
+
+  /* Те же фоны, что и в основном окне (выбираются только в настройках). */
+  body[data-message-bg] .msg-body{background:var(--msg-bg);color:var(--msg-fg,var(--text));border:1px solid var(--msg-border,var(--line));padding:14px 16px;border-radius:12px}
+  body[data-message-bg="paper"]{--msg-bg:linear-gradient(135deg,#fffdf7 0%,#f5f0e2 100%);--msg-fg:#2f2b22;--msg-border:#e6dcc3}
+  body[data-message-bg="sky"]{--msg-bg:linear-gradient(135deg,#f2f8ff 0%,#e2efff 100%);--msg-fg:#17314f;--msg-border:#c9ddf7}
+  body[data-message-bg="mint"]{--msg-bg:linear-gradient(135deg,#f1fbf6 0%,#dff4e9 100%);--msg-fg:#123c2b;--msg-border:#c3e6d5}
+  body[data-message-bg="lavender"]{--msg-bg:linear-gradient(135deg,#f7f4ff 0%,#e9e2ff 100%);--msg-fg:#2f2350;--msg-border:#d7cbf5}
+  body[data-message-bg="sand"]{--msg-bg:linear-gradient(135deg,#fff8ef 0%,#f6e7d2 100%);--msg-fg:#44301e;--msg-border:#ecd8ba}
+  body[data-message-bg="graphite"]{--msg-bg:linear-gradient(135deg,#20283a 0%,#111726 100%);--msg-fg:#e8edf8;--msg-border:#33405c}
+</style>
+</head>
+<body>
+<div class="reader"><div class="reader-main" id="root"><div class="empty">Загрузка письма…</div></div></div>
+<script>
+(function(){
+  'use strict';
+  const root = document.getElementById('root');
+  const token = new URLSearchParams(location.search).get('token') || '';
+  const BG = ['paper','sky','mint','lavender','sand','graphite'];
+  const THEMES = ['light','dark','blue','green','purple','sand','graphite'];
+  const DARK_THEMES = ['dark','graphite'];
+  const DENSITIES = ['default','comfortable','compact'];
+  const READ_LAYOUTS = ['vertical','horizontal','flow'];
+
+  function esc(v){
+    return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+  function addrText(list, fallbackName, fallbackEmail){
+    const arr = Array.isArray(list) ? list.filter(x => x && (String(x.email||'').trim() || String(x.name||'').trim())) : [];
+    if (arr.length) return arr.map(x => {
+      const name = String(x.name || '').trim();
+      const email = String(x.email || '').trim();
+      if (name && email && name.toLowerCase() !== email.toLowerCase()) return name + ' <' + email + '>';
+      return email || name;
+    }).join(', ');
+    const name = String(fallbackName || '').trim();
+    const email = String(fallbackEmail || '').trim();
+    if (name && email && name.toLowerCase() !== email.toLowerCase()) return name + ' <' + email + '>';
+    return email || name || '';
+  }
+  function applyMessageBg(value){
+    const key = BG.indexOf(String(value || '')) !== -1 ? String(value) : '';
+    if (key) document.body.setAttribute('data-message-bg', key);
+    else document.body.removeAttribute('data-message-bg');
+  }
+
+  async function start(){
+    try {
+      const settings = (window.unified && window.unified.settings && window.unified.settings.get)
+        ? (await window.unified.settings.get()) || {} : {};
+      const ui = settings.ui || {};
+      let themeId = String(ui.theme || '').toLowerCase();
+      if (THEMES.indexOf(themeId) === -1) themeId = ui.dark ? 'dark' : 'light';
+      const dark = !!ui.dark || DARK_THEMES.indexOf(themeId) !== -1;
+      document.body.setAttribute('data-theme', themeId);
+      document.body.classList.toggle('dark', dark);
+      const density = DENSITIES.indexOf(String(ui.density || '')) !== -1 ? String(ui.density) : 'default';
+      document.body.setAttribute('data-density', density);
+      const readLayout = READ_LAYOUTS.indexOf(String(ui.readLayout || '')) !== -1 ? String(ui.readLayout) : 'vertical';
+      document.body.setAttribute('data-read-layout', readLayout);
+      applyMessageBg(ui.messageBg);
+    } catch (_) {}
+
+    let m = null;
+    try { m = (window.unified && window.unified.reader && window.unified.reader.data)
+      ? await window.unified.reader.data(token) : null; } catch (_) {}
+    if (!m){
+      root.innerHTML = '<div class="empty">Не удалось загрузить письмо. Закройте это окно и откройте письмо повторно.</div>';
+      return;
+    }
+    document.title = String(m.subject || 'Письмо');
+
+    const folder = String(m.folder || 'inbox');
+    const incoming = folder !== 'sent' && folder !== 'draft';
+    const toLine = addrText(m.to, m.toName, m.toEmail);
+    const ccLine = addrText(m.cc);
+    const bccLine = addrText(m.bcc);
+    const row = (label, value) => value
+      ? '<div class="recipient-line"><span class="recipient-label">'+label+'</span><span class="recipient-value">'+esc(value)+'</span></div>' : '';
+    const recipients = '<div class="msg-recipients">'
+      + row('Кому:', toLine || m.toName || m.toEmail || '—')
+      + row('Копия:', ccLine)
+      + row('Скрытая копия:', bccLine)
+      + '</div>';
+    const meta = incoming
+      ? '<b>'+esc(m.from || 'Без отправителя')+'</b>'
+        + (m.email ? '<span>'+esc(m.email)+'</span>' : '')
+        + (m.company ? '<span class="company-chip">'+esc(m.company)+'</span>' : '')
+      : '<span class="company-chip">'+(folder === 'draft' ? 'Черновик' : 'Исходящее')+'</span>';
+    const time = String(m.time || m.received || '');
+    const body = m.body || m.textBody || m.preview || '';
+    const attach = Array.isArray(m.attach) && m.attach.length
+      ? m.attach.map(a => '<div class="attach">📎 <b>'+esc(a.n || 'Вложение')+'</b>'+(a.s ? ' <span class="muted">'+esc(a.s)+'</span>' : '')+'</div>').join('')
+      : '';
+    root.innerHTML = '<div class="topbar"><span class="src">Письмо</span><span class="spacer"></span>'
+      + '<button class="btn" type="button" id="printBtn">Печать</button></div>'
+      + '<div class="msg-head">'+recipients
+      + '<h1>'+esc(m.subject || '(без темы)')+'</h1>'
+      + '<div class="meta">'+meta+(time ? '<span>'+esc(time)+'</span>' : '')+'</div></div>'
+      + '<div class="msg-body">'+body+'</div>'
+      + attach;
+    const printBtn = document.getElementById('printBtn');
+    if (printBtn) printBtn.addEventListener('click', () => window.print());
+  }
+
+  start();
+})();
+</script>
+</body>
+</html>
