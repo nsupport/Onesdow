@@ -2,14 +2,53 @@
   "name": "unified-inbox",
   "version": "0.1.0",
   "private": true,
+  "author": "UnifiedInbox",
   "description": "Единое окно: почта Exchange, чаты Bitrix24, календарь, задачи, SLA и ассистенты",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "smoke": "electron . --smoke"
+    "smoke": "electron . --smoke",
+    "dist": "electron-builder --win --x64",
+    "dist:dir": "electron-builder --win --x64 --dir"
+  },
+  "build": {
+    "appId": "ru.unified.inbox",
+    "productName": "Единое окно",
+    "artifactName": "EdinoeOkno-Setup-${version}.${ext}",
+    "directories": {
+      "output": "release"
+    },
+    "asar": true,
+    "npmRebuild": false,
+    "files": [
+      "main.js",
+      "preload.js",
+      "main/**/*",
+      "renderer/**/*"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        }
+      ],
+      "requestedExecutionLevel": "asInvoker"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Единое окно",
+      "deleteAppDataOnUninstall": false
+    },
+    "publish": null
   },
   "devDependencies": {
-    "electron": "^45.6.1"
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0"
   },
   "dependencies": {
     "@ewsjs/xhr": "^3.1.3",
